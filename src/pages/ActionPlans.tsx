@@ -1,15 +1,16 @@
 import { useState, useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import type { ActionPlan, ActionStatus, ActionPriority, Sector } from '@/types'
+import type { ActionPlan, ActionStatus, ActionPriority, Sector, Evidence } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Plus, Search, Pencil, Trash2, Paperclip, Filter } from 'lucide-react'
+import { Plus, Search, Pencil, Trash2, Paperclip, Filter, Eye } from 'lucide-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
+import { ActionDetails } from '@/components/ActionDetails'
 
 interface ActionPlansProps {
   actions: ActionPlan[]
@@ -26,6 +27,8 @@ export function ActionPlans({ actions, sectors, onActionAdd, onActionEdit, onAct
   const [priorityFilter, setPriorityFilter] = useState<string>('all')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingAction, setEditingAction] = useState<ActionPlan | null>(null)
+  const [viewingAction, setViewingAction] = useState<ActionPlan | null>(null)
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false)
 
   const [formData, setFormData] = useState({
     title: '',
@@ -65,7 +68,7 @@ export function ActionPlans({ actions, sectors, onActionAdd, onActionEdit, onAct
     const actionData = {
       ...formData,
       sectorColor: selectedSector?.color || '#10b981',
-      evidences: 0,
+      evidences: editingAction?.evidences || [],
     }
 
     if (editingAction) {
@@ -94,6 +97,15 @@ export function ActionPlans({ actions, sectors, onActionAdd, onActionEdit, onAct
       indicator: '',
     })
     setEditingAction(null)
+  }
+
+  const handleView = (action: ActionPlan) => {
+    setViewingAction(action)
+    setIsDetailsOpen(true)
+  }
+
+  const handleEvidencesChange = (actionId: string, evidences: Evidence[]) => {
+    onActionEdit(actionId, { evidences })
   }
 
   const handleEdit = (action: ActionPlan) => {
@@ -428,7 +440,7 @@ export function ActionPlans({ actions, sectors, onActionAdd, onActionEdit, onAct
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-1 text-sm">
                           <Paperclip className="h-4 w-4" />
-                          {action.evidences}
+                          {action.evidences?.length || 0}
                         </div>
                       </td>
                       <td className="px-4 py-4">
@@ -436,7 +448,16 @@ export function ActionPlans({ actions, sectors, onActionAdd, onActionEdit, onAct
                           <Button
                             variant="ghost"
                             size="sm"
+                            onClick={() => handleView(action)}
+                            title="Ver detalhes"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() => handleEdit(action)}
+                            title="Editar"
                           >
                             <Pencil className="h-4 w-4" />
                           </Button>
@@ -444,6 +465,7 @@ export function ActionPlans({ actions, sectors, onActionAdd, onActionEdit, onAct
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDelete(action.id)}
+                            title="Excluir"
                           >
                             <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
@@ -467,6 +489,16 @@ export function ActionPlans({ actions, sectors, onActionAdd, onActionEdit, onAct
           </div>
         </CardContent>
       </Card>
+
+      <ActionDetails
+        action={viewingAction}
+        isOpen={isDetailsOpen}
+        onClose={() => {
+          setIsDetailsOpen(false)
+          setViewingAction(null)
+        }}
+        onEvidencesChange={handleEvidencesChange}
+      />
     </div>
   )
 }

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
+import { generatePDFReport } from '@/lib/pdfGenerator'
 
 interface ReportsProps {
   actions: ActionPlan[]
@@ -32,11 +33,31 @@ export function Reports({ actions, sectors }: ReportsProps) {
     // Aqui você implementaria a exportação real usando uma biblioteca como xlsx
   }
 
-  const handleExportPDF = () => {
-    toast.success('Exportando para PDF...', {
-      description: 'O relatório será baixado em breve'
-    })
-    // Aqui você implementaria a exportação real usando uma biblioteca como jsPDF
+  const handleExportPDF = async () => {
+    try {
+      toast.info('Gerando PDF...', {
+        description: 'Por favor, aguarde'
+      })
+
+      await generatePDFReport(actions, sectors, {
+        includeOverview: sections.overview,
+        includeCharts: sections.charts,
+        includeActions: sections.actions,
+        includeEvidences: sections.evidences,
+        sectorFilter,
+        statusFilter,
+        priorityFilter,
+      })
+
+      toast.success('PDF gerado com sucesso!', {
+        description: 'O arquivo foi baixado'
+      })
+    } catch (error) {
+      console.error('Erro ao gerar PDF:', error)
+      toast.error('Erro ao gerar PDF', {
+        description: 'Tente novamente'
+      })
+    }
   }
 
   const filteredActions = actions.filter(action => {

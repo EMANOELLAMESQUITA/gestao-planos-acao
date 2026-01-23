@@ -1,5 +1,17 @@
 export type ActionStatus = 'Pendente' | 'Em Andamento' | 'Concluído' | 'Cancelado'
 export type ActionPriority = 'Baixa' | 'Média' | 'Alta' | 'Crítica'
+export type EvidenceType = 'document' | 'image' | 'link'
+
+export interface Evidence {
+  id: string
+  type: EvidenceType
+  name: string
+  description: string
+  url?: string
+  file?: File
+  fileData?: string // Base64 para armazenamento
+  createdAt: string
+}
 
 export interface ActionPlan {
   id: string
@@ -14,7 +26,7 @@ export interface ActionPlan {
   deadline: string
   cost: number
   indicator?: string
-  evidences: number
+  evidences: Evidence[]
   createdAt: string
 }
 

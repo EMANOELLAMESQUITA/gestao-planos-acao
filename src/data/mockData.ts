@@ -20,7 +20,7 @@ export const mockActionPlans: ActionPlan[] = [
     deadline: '2026-02-20',
     cost: 15000,
     indicator: 'Taxa de defeitos',
-    evidences: 0,
+    evidences: [],
     createdAt: '2026-01-15',
   },
   {
@@ -36,7 +36,7 @@ export const mockActionPlans: ActionPlan[] = [
     deadline: '2026-04-21',
     cost: 8000,
     indicator: 'Redução percentual de custos',
-    evidences: 0,
+    evidences: [],
     createdAt: '2026-01-18',
   },
   {
@@ -52,7 +52,7 @@ export const mockActionPlans: ActionPlan[] = [
     deadline: '2026-01-11',
     cost: 12000,
     indicator: 'Satisfação dos participantes',
-    evidences: 0,
+    evidences: [],
     createdAt: '2025-12-01',
   },
 ]
