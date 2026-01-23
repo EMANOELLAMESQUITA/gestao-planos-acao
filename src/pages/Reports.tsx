@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { ActionPlan, Sector } from '@/types'
 import { Button } from '@/components/ui/button'
-import { FileDown, FileSpreadsheet } from 'lucide-react'
+import { FileDown, FileSpreadsheet, Info } from 'lucide-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { generatePDFReport } from '@/lib/pdfGenerator'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 
 interface ReportsProps {
   actions: ActionPlan[]
@@ -79,6 +80,13 @@ export function Reports({ actions, sectors }: ReportsProps) {
         <h2 className="text-3xl font-bold">Relatórios</h2>
         <p className="text-muted-foreground">Configure e exporte relatórios personalizados</p>
       </div>
+
+      <Alert className="border-primary/30 bg-primary/5">
+        <Info className="h-4 w-4 text-primary" />
+        <AlertDescription>
+          <strong className="text-primary">Relatório Completo em PDF:</strong> Inclui sumário executivo, visão geral com métricas, gráficos de distribuição, timeline de entregas e detalhamento completo de cada plano de ação com evidências. Todas as seções selecionadas e filtros aplicados serão incluídos.
+        </AlertDescription>
+      </Alert>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Configurações */}
@@ -219,10 +227,18 @@ export function Reports({ actions, sectors }: ReportsProps) {
           </CardHeader>
           <CardContent>
             <div className="space-y-6 p-6 bg-muted/30 rounded-lg border border-dashed min-h-[600px]">
+              {/* Sumário Executivo - sempre visível */}
+              <div className="p-4 bg-primary/10 rounded-lg border-2 border-primary/30">
+                <h3 className="text-lg font-bold text-primary mb-2">📄 Sumário Executivo</h3>
+                <p className="text-sm text-muted-foreground">
+                  Introdução com contexto geral, taxa de conclusão atual e estrutura do relatório
+                </p>
+              </div>
+
               {/* Visão Geral */}
               {sections.overview && (
                 <div>
-                  <h3 className="text-xl font-bold mb-4">Visão Geral</h3>
+                  <h3 className="text-xl font-bold mb-4">1. Visão Geral</h3>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="p-4 bg-background rounded-lg border">
                       <div className="text-sm text-muted-foreground">Total de Ações</div>
@@ -241,25 +257,82 @@ export function Reports({ actions, sectors }: ReportsProps) {
                       <div className="text-2xl font-bold mt-1">{pending}</div>
                     </div>
                   </div>
+                  <p className="text-xs text-muted-foreground mt-3 italic">
+                    + Métricas de ações atrasadas, alta prioridade e canceladas
+                  </p>
                 </div>
               )}
 
               {/* Gráficos */}
               {sections.charts && (
                 <div>
-                  <h3 className="text-xl font-bold mb-4">Gráficos</h3>
-                  <div className="p-8 bg-background rounded-lg border flex items-center justify-center text-muted-foreground">
-                    Gráficos serão incluídos no relatório exportado
+                  <h3 className="text-xl font-bold mb-4">2. Análise por Gráficos</h3>
+                  <div className="space-y-3">
+                    <div className="p-4 bg-background rounded-lg border">
+                      <p className="font-semibold text-sm mb-2">2.1 Distribuição por Status</p>
+                      <div className="flex gap-2">
+                        <div className="h-8 bg-yellow-500 flex-1 rounded"></div>
+                        <div className="h-8 bg-blue-500 flex-1 rounded"></div>
+                        <div className="h-8 bg-green-500 flex-1 rounded"></div>
+                        <div className="h-8 bg-gray-500 flex-1 rounded"></div>
+                      </div>
+                    </div>
+                    <div className="p-4 bg-background rounded-lg border">
+                      <p className="font-semibold text-sm mb-2">2.2 Distribuição por Prioridade</p>
+                      <div className="flex gap-2">
+                        <div className="h-8 bg-blue-500 flex-1 rounded"></div>
+                        <div className="h-8 bg-orange-500 flex-1 rounded"></div>
+                        <div className="h-8 bg-red-500 flex-1 rounded"></div>
+                      </div>
+                    </div>
+                    <div className="p-4 bg-background rounded-lg border">
+                      <p className="font-semibold text-sm">2.3 Tabela - Ações por Setor</p>
+                    </div>
                   </div>
                 </div>
               )}
 
+              {/* Timeline */}
+              <div>
+                <h3 className="text-xl font-bold mb-4">3. Timeline - Próximas Entregas</h3>
+                <div className="p-6 bg-background rounded-lg border">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Top 10 ações mais urgentes com prazos e indicadores visuais de atraso
+                  </p>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="h-3 w-3 rounded-full bg-green-500"></div>
+                      <span className="text-xs">No prazo</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="h-3 w-3 rounded-full bg-orange-500"></div>
+                      <span className="text-xs">Urgente (≤7 dias)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="h-3 w-3 rounded-full bg-red-600"></div>
+                      <span className="text-xs">Atrasado</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               {/* Planos de Ação */}
               {sections.actions && (
                 <div>
-                  <h3 className="text-xl font-bold mb-4">Planos de Ação ({filteredActions.length})</h3>
+                  <h3 className="text-xl font-bold mb-4">4. Planos de Ação Detalhados ({filteredActions.length})</h3>
                   <div className="space-y-3">
-                    {filteredActions.slice(0, 3).map(action => (
+                    <div className="p-4 bg-background rounded-lg border">
+                      <p className="text-sm font-semibold mb-2">Cada plano de ação inclui:</p>
+                      <ul className="space-y-1 text-xs text-muted-foreground">
+                        <li>• Título com badges de setor, status e prioridade</li>
+                        <li>• <strong>POR QUÊ?</strong> - Descrição do problema/oportunidade</li>
+                        <li>• <strong>COMO?</strong> - Plano de execução detalhado</li>
+                        <li>• Tabela: Responsável, Prazo, Custo e Indicador</li>
+                        {sections.evidences && <li>• <strong>EVIDÊNCIAS</strong> - Anexos e comprovações</li>}
+                      </ul>
+                    </div>
+
+                    {filteredActions.slice(0, 2).map(action => (
                       <div key={action.id} className="p-4 bg-background rounded-lg border">
                         <div className="flex items-start gap-3">
                           <div
@@ -277,24 +350,21 @@ export function Reports({ actions, sectors }: ReportsProps) {
                         </div>
                       </div>
                     ))}
-                    {filteredActions.length > 3 && (
+                    {filteredActions.length > 2 && (
                       <div className="text-sm text-muted-foreground text-center">
-                        + {filteredActions.length - 3} ações adicionais
+                        + {filteredActions.length - 2} ações adicionais serão incluídas no PDF
                       </div>
                     )}
                   </div>
                 </div>
               )}
 
-              {/* Evidências */}
-              {sections.evidences && (
-                <div>
-                  <h3 className="text-xl font-bold mb-4">Evidências</h3>
-                  <div className="p-8 bg-background rounded-lg border flex items-center justify-center text-muted-foreground">
-                    Evidências anexadas serão incluídas no relatório
-                  </div>
-                </div>
-              )}
+              {/* Rodapé do preview */}
+              <div className="p-4 bg-muted/50 rounded-lg border-2 border-dashed">
+                <p className="text-xs text-center text-muted-foreground">
+                  📄 O PDF completo inclui capa profissional, todos os detalhes formatados e rodapé com numeração de páginas
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>

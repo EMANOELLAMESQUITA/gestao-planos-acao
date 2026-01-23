@@ -197,6 +197,47 @@ export async function generatePDFReport(
   doc.setTextColor(0, 0, 0)
   yPosition = 20
 
+  // ========== SUMÁRIO EXECUTIVO ==========
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(20)
+  doc.setTextColor(16, 185, 129)
+  doc.text('Sumário Executivo', 15, yPosition)
+  yPosition += 8
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(11)
+  doc.setTextColor(60, 60, 60)
+
+  const totalActions = filteredActions.length
+  const completed = filteredActions.filter(a => a.status === 'Concluído').length
+  const completionRate = totalActions > 0 ? Math.round((completed / totalActions) * 100) : 0
+
+  const summaryText = [
+    `Este relatório apresenta uma análise completa dos ${totalActions} planos de ação registrados no sistema.`,
+    `A taxa de conclusão atual é de ${completionRate}%, com ${completed} ações concluídas.`,
+    '',
+    'O documento está estruturado em 4 seções principais:',
+    '• Visão Geral - métricas e indicadores chave',
+    '• Análise Gráfica - distribuição por status, prioridade e setor',
+    '• Timeline - próximas entregas e prazos',
+    '• Detalhamento Completo - informações detalhadas de cada plano de ação'
+  ]
+
+  summaryText.forEach(line => {
+    if (line === '') {
+      yPosition += 3
+    } else {
+      const lines = doc.splitTextToSize(line, 180)
+      doc.text(lines, 15, yPosition)
+      yPosition += lines.length * 6
+    }
+  })
+
+  yPosition += 10
+  doc.setDrawColor(200, 200, 200)
+  doc.line(15, yPosition, 195, yPosition)
+  yPosition += 15
+
   // ========== 1. VISÃO GERAL ==========
   if (options.includeOverview) {
     const totalActions = filteredActions.length
@@ -401,7 +442,10 @@ export async function generatePDFReport(
 
   // ========== 3. TIMELINE ==========
   if (filteredActions.length > 0) {
-    doc.addPage()
+    // Adiciona página somente se não for primeira página
+    if (yPosition > 20 || options.includeCharts) {
+      doc.addPage()
+    }
     yPosition = 20
 
     doc.setFont('helvetica', 'bold')
@@ -557,28 +601,36 @@ export async function generatePDFReport(
 
       doc.setTextColor(0, 0, 0)
 
-      // Por quê?
+      // Por quê? (com fundo destacado)
+      doc.setFillColor(240, 253, 244) // verde claro
+      doc.rect(15, yPosition - 2, 180, 8, 'F')
       doc.setFont('helvetica', 'bold')
       doc.setFontSize(10)
-      doc.text('POR QUÊ?', 15, yPosition)
-      yPosition += 5
+      doc.setTextColor(16, 185, 129)
+      doc.text('POR QUÊ?', 17, yPosition + 3)
+      yPosition += 10
 
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(9)
-      const descLines = doc.splitTextToSize(action.description, 180)
-      doc.text(descLines, 15, yPosition)
-      yPosition += descLines.length * 5 + 5
+      doc.setTextColor(0, 0, 0)
+      const descLines = doc.splitTextToSize(action.description, 175)
+      doc.text(descLines, 17, yPosition)
+      yPosition += descLines.length * 5 + 8
 
-      // Como?
+      // Como? (com fundo destacado)
+      doc.setFillColor(240, 253, 244) // verde claro
+      doc.rect(15, yPosition - 2, 180, 8, 'F')
       doc.setFont('helvetica', 'bold')
       doc.setFontSize(10)
-      doc.text('COMO?', 15, yPosition)
-      yPosition += 5
+      doc.setTextColor(16, 185, 129)
+      doc.text('COMO?', 17, yPosition + 3)
+      yPosition += 10
 
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(9)
-      const howLines = doc.splitTextToSize(action.how, 180)
-      doc.text(howLines, 15, yPosition)
+      doc.setTextColor(0, 0, 0)
+      const howLines = doc.splitTextToSize(action.how, 175)
+      doc.text(howLines, 17, yPosition)
       yPosition += howLines.length * 5 + 10
 
       // Informações em tabela
@@ -608,10 +660,21 @@ export async function generatePDFReport(
 
       // Evidências
       if (options.includeEvidences && action.evidences && action.evidences.length > 0) {
+        // Fundo destacado para evidências
+        if (yPosition > 250) {
+          doc.addPage()
+          yPosition = 20
+        }
+
+        doc.setFillColor(240, 253, 244) // verde claro
+        doc.rect(15, yPosition - 2, 180, 8, 'F')
         doc.setFont('helvetica', 'bold')
         doc.setFontSize(10)
-        doc.text(`EVIDÊNCIAS (${action.evidences.length})`, 15, yPosition)
-        yPosition += 7
+        doc.setTextColor(16, 185, 129)
+        doc.text(`EVIDÊNCIAS (${action.evidences.length})`, 17, yPosition + 3)
+        yPosition += 10
+
+        doc.setTextColor(0, 0, 0)
 
         action.evidences.forEach((evidence, evidx) => {
           if (yPosition > 270) {
@@ -619,26 +682,36 @@ export async function generatePDFReport(
             yPosition = 20
           }
 
+          // Box para cada evidência
+          const boxHeight = 25
+          doc.setFillColor(249, 250, 251)
+          doc.roundedRect(17, yPosition - 2, 176, boxHeight, 2, 2, 'FD')
+
           doc.setFont('helvetica', 'bold')
           doc.setFontSize(9)
-          doc.text(`${evidx + 1}. ${evidence.name}`, 20, yPosition)
-          yPosition += 5
+          doc.setTextColor(16, 185, 129)
+          doc.text(`${evidx + 1}. ${evidence.name}`, 20, yPosition + 3)
+          yPosition += 7
 
           doc.setFont('helvetica', 'normal')
           doc.setFontSize(8)
-          const evidDescLines = doc.splitTextToSize(evidence.description, 170)
+          doc.setTextColor(60, 60, 60)
+          const evidDescLines = doc.splitTextToSize(evidence.description, 168)
           doc.text(evidDescLines, 20, yPosition)
-          yPosition += evidDescLines.length * 4 + 2
+          yPosition += evidDescLines.length * 4
 
           if (evidence.url) {
             doc.setFont('helvetica', 'italic')
+            doc.setFontSize(7)
             doc.setTextColor(59, 130, 246)
-            doc.text(`URL: ${evidence.url}`, 20, yPosition)
+            doc.text(`🔗 ${evidence.url}`, 20, yPosition + 3)
             doc.setTextColor(0, 0, 0)
-            yPosition += 5
           }
-          yPosition += 3
+
+          yPosition += boxHeight - 7 + 5
         })
+
+        yPosition += 5
       }
     })
   }
