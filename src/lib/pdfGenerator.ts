@@ -97,56 +97,93 @@ function drawBarChart(
   })
 }
 
-// Função para criar representação visual simples de gráfico de pizza com retângulos
-function createPieChartSimple(
+// Função para criar gráfico de pizza circular melhorado
+function createPieChart(
   doc: jsPDF,
-  x: number,
-  y: number,
+  centerX: number,
+  centerY: number,
+  radius: number,
   data: { label: string; value: number; color: string }[]
 ) {
   const total = data.reduce((sum, item) => sum + item.value, 0)
-  const width = 80
-  const height = 50
-  let currentX = x
+  let currentAngle = -Math.PI / 2 // Começar no topo (12h)
 
+  // Desenhar cada fatia
   data.forEach((item) => {
     const percentage = (item.value / total) * 100
-    const segmentWidth = (percentage / 100) * width
+    const sliceAngle = (percentage / 100) * 2 * Math.PI
+    const endAngle = currentAngle + sliceAngle
 
-    doc.setFillColor(item.color)
-    doc.rect(currentX, y, segmentWidth, height, 'F')
+    // Converter cor hex para RGB
+    const hexToRgb = (hex: string) => {
+      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
+      return result ? {
+        r: parseInt(result[1], 16),
+        g: parseInt(result[2], 16),
+        b: parseInt(result[3], 16)
+      } : { r: 0, g: 0, b: 0 }
+    }
 
-    // Adicionar porcentagem no centro do segmento se houver espaço
-    if (segmentWidth > 15) {
-      doc.setTextColor(255, 255, 255)
-      doc.setFontSize(10)
-      doc.setFont('helvetica', 'bold')
-      doc.text(
-        `${percentage.toFixed(0)}%`,
-        currentX + segmentWidth / 2,
-        y + height / 2 + 3,
-        { align: 'center' }
+    const rgb = hexToRgb(item.color)
+    doc.setFillColor(rgb.r, rgb.g, rgb.b)
+
+    // Criar array de pontos para a fatia
+    const points: [number, number][] = [[centerX, centerY]]
+    const steps = 50
+    for (let i = 0; i <= steps; i++) {
+      const angle = currentAngle + (sliceAngle * i) / steps
+      points.push([
+        centerX + radius * Math.cos(angle),
+        centerY + radius * Math.sin(angle)
+      ])
+    }
+
+    // Desenhar a fatia como triângulos
+    for (let i = 1; i < points.length - 1; i++) {
+      doc.triangle(
+        points[0][0], points[0][1],
+        points[i][0], points[i][1],
+        points[i + 1][0], points[i + 1][1],
+        'F'
       )
     }
 
-    currentX += segmentWidth
+    // Adicionar porcentagem no centro da fatia
+    if (percentage > 5) {
+      const labelAngle = currentAngle + sliceAngle / 2
+      const labelRadius = radius * 0.65
+      const labelX = centerX + labelRadius * Math.cos(labelAngle)
+      const labelY = centerY + labelRadius * Math.sin(labelAngle)
+
+      doc.setTextColor(255, 255, 255)
+      doc.setFontSize(9)
+      doc.setFont('helvetica', 'bold')
+      doc.text(`${percentage.toFixed(1)}%`, labelX, labelY, { align: 'center' })
+    }
+
+    currentAngle = endAngle
   })
 
-  // Legenda
-  let legendY = y + height + 10
+  // Legenda abaixo do gráfico
+  let legendY = centerY + radius + 12
   doc.setTextColor(0, 0, 0)
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9)
+  doc.setFontSize(8)
 
   data.forEach((item, index) => {
-    const legendX = x + (index % 2) * (width / 2)
+    const percentage = (item.value / total) * 100
+    const legendX = centerX - radius + (index % 2) * (radius + 15)
+
     if (index % 2 === 0 && index > 0) {
       legendY += 6
     }
 
-    doc.setFillColor(item.color)
-    doc.rect(legendX, legendY - 3, 4, 4, 'F')
-    doc.text(`${item.label}: ${item.value}`, legendX + 6, legendY)
+    const rgb = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(item.color)
+    if (rgb) {
+      doc.setFillColor(parseInt(rgb[1], 16), parseInt(rgb[2], 16), parseInt(rgb[3], 16))
+    }
+    doc.roundedRect(legendX, legendY - 3, 4, 4, 0.5, 0.5, 'F')
+    doc.text(`${item.label}: ${item.value} (${percentage.toFixed(1)}%)`, legendX + 6, legendY)
   })
 }
 
@@ -335,6 +372,7 @@ export async function generatePDFReport(
     // 2.1 Distribuição por Status
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
+    doc.setTextColor(0, 0, 0)
     doc.text('2.1 Distribuição por Status', 15, yPosition)
     yPosition += 8
 
@@ -361,7 +399,8 @@ export async function generatePDFReport(
       },
     ].filter(item => item.value > 0)
 
-    createPieChartSimple(doc, 15, yPosition, statusData)
+    // Gráfico de pizza circular
+    createPieChart(doc, 60, yPosition + 25, 22, statusData)
     yPosition += 75
 
     // 2.2 Distribuição por Prioridade
@@ -372,6 +411,7 @@ export async function generatePDFReport(
 
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
+    doc.setTextColor(0, 0, 0)
     doc.text('2.2 Distribuição por Prioridade', 15, yPosition)
     yPosition += 8
 
@@ -398,17 +438,19 @@ export async function generatePDFReport(
       },
     ].filter(item => item.value > 0)
 
-    createPieChartSimple(doc, 15, yPosition, priorityData)
+    // Gráfico de pizza circular
+    createPieChart(doc, 60, yPosition + 25, 22, priorityData)
     yPosition += 75
 
     // 2.3 Ações por Setor
-    if (yPosition > 200) {
+    if (yPosition > 180) {
       doc.addPage()
       yPosition = 20
     }
 
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
+    doc.setTextColor(0, 0, 0)
     doc.text('2.3 Ações por Setor', 15, yPosition)
     yPosition += 8
 
@@ -424,19 +466,43 @@ export async function generatePDFReport(
     }))
 
     if (sectorData.length > 0) {
-      const tableData = sectorData.map(s => [s.label, s.value.toString()])
+      // Layout lado a lado: Gráfico de pizza + Tabela
+      const chartStartX = 20
+      const tableStartX = 110
+
+      // Gráfico de pizza à esquerda
+      createPieChart(doc, chartStartX + 30, yPosition + 30, 22, sectorData)
+
+      // Tabela à direita
+      const tableData = sectorData.map(s => {
+        const total = filteredActions.length
+        const percentage = ((s.value / total) * 100).toFixed(1)
+        return [s.label, s.value.toString(), `${percentage}%`]
+      })
 
       autoTable(doc, {
         startY: yPosition,
-        head: [['Setor', 'Quantidade']],
+        head: [['Setor', 'Qtd', '%']],
         body: tableData,
         theme: 'grid',
-        headStyles: { fillColor: [16, 185, 129] },
-        margin: { left: 15, right: 15 },
-        styles: { fontSize: 10 },
+        headStyles: {
+          fillColor: [16, 185, 129],
+          fontSize: 9,
+          fontStyle: 'bold'
+        },
+        margin: { left: tableStartX },
+        styles: {
+          fontSize: 8,
+          cellPadding: 2
+        },
+        columnStyles: {
+          0: { cellWidth: 40 },
+          1: { cellWidth: 20, halign: 'center' },
+          2: { cellWidth: 20, halign: 'center' }
+        }
       })
 
-      yPosition = (doc as any).lastAutoTable.finalY + 15
+      yPosition = Math.max(yPosition + 70, (doc as any).lastAutoTable.finalY + 10)
     }
   }
 

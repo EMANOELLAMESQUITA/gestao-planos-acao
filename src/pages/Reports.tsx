@@ -84,7 +84,7 @@ export function Reports({ actions, sectors }: ReportsProps) {
       <Alert className="border-primary/30 bg-primary/5">
         <Info className="h-4 w-4 text-primary" />
         <AlertDescription>
-          <strong className="text-primary">Relatório Completo em PDF:</strong> Inclui sumário executivo, visão geral com métricas, gráficos de distribuição, timeline de entregas e detalhamento completo de cada plano de ação com evidências. Todas as seções selecionadas e filtros aplicados serão incluídos.
+          <strong className="text-primary">Relatório Completo em PDF:</strong> Inclui sumário executivo, visão geral com 8 métricas coloridas, <strong>gráficos de pizza circulares com percentuais</strong> (Status, Prioridade e Setores), timeline visual de entregas com indicadores de urgência, e detalhamento completo de cada plano de ação com evidências destacadas. Layout profissional com capa, rodapé e numeração de páginas.
         </AlertDescription>
       </Alert>
 
@@ -267,26 +267,57 @@ export function Reports({ actions, sectors }: ReportsProps) {
               {sections.charts && (
                 <div>
                   <h3 className="text-xl font-bold mb-4">2. Análise por Gráficos</h3>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     <div className="p-4 bg-background rounded-lg border">
-                      <p className="font-semibold text-sm mb-2">2.1 Distribuição por Status</p>
-                      <div className="flex gap-2">
-                        <div className="h-8 bg-yellow-500 flex-1 rounded"></div>
-                        <div className="h-8 bg-blue-500 flex-1 rounded"></div>
-                        <div className="h-8 bg-green-500 flex-1 rounded"></div>
-                        <div className="h-8 bg-gray-500 flex-1 rounded"></div>
+                      <p className="font-semibold text-sm mb-3">2.1 Distribuição por Status</p>
+                      <div className="flex items-center justify-center">
+                        <div className="relative w-32 h-32">
+                          <div className="absolute inset-0 rounded-full border-8 border-yellow-500" style={{ clipPath: 'polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 50% 100%)' }}></div>
+                          <div className="absolute inset-0 rounded-full border-8 border-blue-500" style={{ clipPath: 'polygon(50% 50%, 100% 50%, 100% 100%, 50% 100%)' }}></div>
+                          <div className="absolute inset-0 rounded-full border-8 border-green-500" style={{ clipPath: 'polygon(50% 50%, 0% 100%, 0% 0%, 50% 0%)' }}></div>
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <span className="text-xs font-bold">📊</span>
+                          </div>
+                        </div>
                       </div>
+                      <p className="text-xs text-muted-foreground mt-2 text-center">
+                        Gráfico de pizza circular com percentuais em cada fatia
+                      </p>
                     </div>
                     <div className="p-4 bg-background rounded-lg border">
-                      <p className="font-semibold text-sm mb-2">2.2 Distribuição por Prioridade</p>
-                      <div className="flex gap-2">
-                        <div className="h-8 bg-blue-500 flex-1 rounded"></div>
-                        <div className="h-8 bg-orange-500 flex-1 rounded"></div>
-                        <div className="h-8 bg-red-500 flex-1 rounded"></div>
+                      <p className="font-semibold text-sm mb-3">2.2 Distribuição por Prioridade</p>
+                      <div className="flex items-center justify-center">
+                        <div className="relative w-32 h-32">
+                          <div className="absolute inset-0 rounded-full border-8 border-blue-500" style={{ clipPath: 'polygon(50% 50%, 50% 0%, 100% 50%)' }}></div>
+                          <div className="absolute inset-0 rounded-full border-8 border-orange-500" style={{ clipPath: 'polygon(50% 50%, 100% 50%, 50% 100%)' }}></div>
+                          <div className="absolute inset-0 rounded-full border-8 border-red-600" style={{ clipPath: 'polygon(50% 50%, 0% 50%, 50% 0%)' }}></div>
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <span className="text-xs font-bold">📊</span>
+                          </div>
+                        </div>
                       </div>
+                      <p className="text-xs text-muted-foreground mt-2 text-center">
+                        Gráfico de pizza circular com percentuais em cada fatia
+                      </p>
                     </div>
                     <div className="p-4 bg-background rounded-lg border">
-                      <p className="font-semibold text-sm">2.3 Tabela - Ações por Setor</p>
+                      <p className="font-semibold text-sm mb-3">2.3 Ações por Setor</p>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="flex items-center justify-center">
+                          <div className="relative w-24 h-24 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
+                            <span className="text-xs font-bold text-white">📊</span>
+                          </div>
+                        </div>
+                        <div className="flex flex-col justify-center text-xs">
+                          <div className="font-semibold mb-1">Tabela com:</div>
+                          <div className="text-muted-foreground">• Nome do setor</div>
+                          <div className="text-muted-foreground">• Quantidade</div>
+                          <div className="text-muted-foreground">• Percentual (%)</div>
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2 text-center">
+                        Layout lado a lado: pizza + tabela detalhada
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -360,9 +391,16 @@ export function Reports({ actions, sectors }: ReportsProps) {
               )}
 
               {/* Rodapé do preview */}
-              <div className="p-4 bg-muted/50 rounded-lg border-2 border-dashed">
+              <div className="p-4 bg-primary/5 rounded-lg border-2 border-primary/20">
+                <p className="text-xs text-center font-semibold text-primary mb-1">
+                  ✨ Melhorias Visuais no PDF
+                </p>
                 <p className="text-xs text-center text-muted-foreground">
-                  📄 O PDF completo inclui capa profissional, todos os detalhes formatados e rodapé com numeração de páginas
+                  • Gráficos de pizza circulares com percentuais em cada fatia<br/>
+                  • Layout lado a lado para setor (pizza + tabela com %)<br/>
+                  • Capa profissional verde com data e hora<br/>
+                  • Rodapé em todas as páginas com numeração<br/>
+                  • Destaques visuais nas evidências e seções importantes
                 </p>
               </div>
             </div>
