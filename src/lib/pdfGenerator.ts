@@ -12,6 +12,144 @@ interface ReportOptions {
   priorityFilter?: string
 }
 
+// Função auxiliar para desenhar gráfico de pizza
+function drawPieChart(
+  doc: jsPDF,
+  x: number,
+  y: number,
+  radius: number,
+  data: { label: string; value: number; color: string }[]
+) {
+  const total = data.reduce((sum, item) => sum + item.value, 0)
+  let currentAngle = -Math.PI / 2 // Começar no topo
+
+  data.forEach((item) => {
+    const sliceAngle = (item.value / total) * 2 * Math.PI
+
+    // Desenhar fatia
+    doc.setFillColor(item.color)
+    doc.circle(x, y, radius, 'F')
+
+    // Criar path para a fatia
+    const startAngle = currentAngle
+    const endAngle = currentAngle + sliceAngle
+
+    // Desenhar a fatia usando linhas
+    doc.setFillColor(item.color)
+    const points: [number, number][] = [[x, y]]
+
+    for (let angle = startAngle; angle <= endAngle; angle += 0.1) {
+      points.push([
+        x + radius * Math.cos(angle),
+        y + radius * Math.sin(angle)
+      ])
+    }
+    points.push([x, y])
+
+    // Desenhar polígono
+    doc.setFillColor(item.color)
+    if (points.length > 2) {
+      doc.triangle(points[0][0], points[0][1], points[1][0], points[1][1], points[2][0], points[2][1], 'F')
+    }
+
+    currentAngle += sliceAngle
+  })
+}
+
+// Função auxiliar para desenhar gráfico de barras
+function drawBarChart(
+  doc: jsPDF,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  data: { label: string; value: number; color: string }[],
+  maxValue?: number
+) {
+  const max = maxValue || Math.max(...data.map(d => d.value))
+  const barWidth = width / data.length
+  const padding = 5
+
+  data.forEach((item, index) => {
+    const barHeight = (item.value / max) * height
+    const barX = x + index * barWidth + padding
+    const barY = y + height - barHeight
+
+    doc.setFillColor(item.color)
+    doc.rect(barX, barY, barWidth - padding * 2, barHeight, 'F')
+
+    // Label
+    doc.setFontSize(8)
+    doc.setTextColor(0, 0, 0)
+    doc.text(item.value.toString(), barX + (barWidth - padding * 2) / 2, barY - 2, {
+      align: 'center'
+    })
+  })
+
+  // Labels no eixo X
+  doc.setFontSize(7)
+  data.forEach((item, index) => {
+    const barX = x + index * barWidth + padding
+    const labelLines = doc.splitTextToSize(item.label, barWidth - padding * 2)
+    doc.text(labelLines, barX + (barWidth - padding * 2) / 2, y + height + 5, {
+      align: 'center'
+    })
+  })
+}
+
+// Função para criar representação visual simples de gráfico de pizza com retângulos
+function createPieChartSimple(
+  doc: jsPDF,
+  x: number,
+  y: number,
+  data: { label: string; value: number; color: string }[]
+) {
+  const total = data.reduce((sum, item) => sum + item.value, 0)
+  const width = 80
+  const height = 50
+  let currentX = x
+
+  data.forEach((item) => {
+    const percentage = (item.value / total) * 100
+    const segmentWidth = (percentage / 100) * width
+
+    doc.setFillColor(item.color)
+    doc.rect(currentX, y, segmentWidth, height, 'F')
+
+    // Adicionar porcentagem no centro do segmento se houver espaço
+    if (segmentWidth > 15) {
+      doc.setTextColor(255, 255, 255)
+      doc.setFontSize(10)
+      doc.setFont('helvetica', 'bold')
+      doc.text(
+        `${percentage.toFixed(0)}%`,
+        currentX + segmentWidth / 2,
+        y + height / 2 + 3,
+        { align: 'center' }
+      )
+    }
+
+    currentX += segmentWidth
+  })
+
+  // Legenda
+  let legendY = y + height + 10
+  doc.setTextColor(0, 0, 0)
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(9)
+
+  data.forEach((item, index) => {
+    const legendX = x + (index % 2) * (width / 2)
+    if (index % 2 === 0 && index > 0) {
+      legendY += 6
+    }
+
+    doc.setFillColor(item.color)
+    doc.rect(legendX, legendY - 3, 4, 4, 'F')
+    doc.text(`${item.label}: ${item.value}`, legendX + 6, legendY)
+  })
+}
+
 export async function generatePDFReport(
   actions: ActionPlan[],
   sectors: Sector[],
@@ -32,147 +170,422 @@ export async function generatePDFReport(
     filteredActions = filteredActions.filter(a => a.priority === options.priorityFilter)
   }
 
-  // Cabeçalho
+  // ========== CAPA ==========
   doc.setFillColor(16, 185, 129) // verde
-  doc.rect(0, 0, 210, 40, 'F')
+  doc.rect(0, 0, 210, 297, 'F')
 
   doc.setTextColor(255, 255, 255)
-  doc.setFontSize(24)
+  doc.setFontSize(32)
   doc.setFont('helvetica', 'bold')
-  doc.text('Relatório de Planos de Ação', 105, 20, { align: 'center' })
+  doc.text('Relatório de Gestão', 105, 120, { align: 'center' })
+  doc.text('Planos de Ação', 105, 135, { align: 'center' })
 
-  doc.setFontSize(12)
+  doc.setFontSize(14)
   doc.setFont('helvetica', 'normal')
-  doc.text('Gestão e Acompanhamento de Ações', 105, 30, { align: 'center' })
+  doc.text('Acompanhamento e Análise Completa', 105, 155, { align: 'center' })
 
+  doc.setFontSize(11)
+  doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  })}`, 105, 250, { align: 'center' })
+  doc.text(`às ${new Date().toLocaleTimeString('pt-BR')}`, 105, 258, { align: 'center' })
+
+  // Nova página para conteúdo
+  doc.addPage()
   doc.setTextColor(0, 0, 0)
-  yPosition = 50
+  yPosition = 20
 
-  // Data do relatório
-  doc.setFontSize(10)
-  doc.setFont('helvetica', 'italic')
-  doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}`, 15, yPosition)
-  yPosition += 15
-
-  // Visão Geral
+  // ========== 1. VISÃO GERAL ==========
   if (options.includeOverview) {
     const totalActions = filteredActions.length
     const completed = filteredActions.filter(a => a.status === 'Concluído').length
     const inProgress = filteredActions.filter(a => a.status === 'Em Andamento').length
     const pending = filteredActions.filter(a => a.status === 'Pendente').length
+    const cancelled = filteredActions.filter(a => a.status === 'Cancelado').length
     const completionRate = totalActions > 0 ? Math.round((completed / totalActions) * 100) : 0
 
+    const today = new Date()
+    const delayed = filteredActions.filter(a => {
+      const deadline = new Date(a.deadline)
+      return deadline < today && a.status !== 'Concluído' && a.status !== 'Cancelado'
+    }).length
+
+    const highPriority = filteredActions.filter(a => a.priority === 'Alta' || a.priority === 'Crítica').length
+
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(16)
+    doc.setFontSize(18)
+    doc.setTextColor(16, 185, 129)
     doc.text('1. Visão Geral', 15, yPosition)
+    yPosition += 3
+    doc.setDrawColor(16, 185, 129)
+    doc.setLineWidth(0.5)
+    doc.line(15, yPosition, 195, yPosition)
     yPosition += 10
 
-    const overviewData = [
-      ['Total de Ações', totalActions.toString()],
-      ['Concluídas', completed.toString()],
-      ['Em Andamento', inProgress.toString()],
-      ['Pendentes', pending.toString()],
-      ['Taxa de Conclusão', `${completionRate}%`],
+    doc.setTextColor(0, 0, 0)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(10)
+
+    // Cards de métricas (2x4)
+    const cardData = [
+      { label: 'Total de Ações', value: totalActions.toString(), color: [59, 130, 246] },
+      { label: 'Concluídas', value: completed.toString(), color: [16, 185, 129] },
+      { label: 'Em Andamento', value: inProgress.toString(), color: [251, 146, 60] },
+      { label: 'Pendentes', value: pending.toString(), color: [234, 179, 8] },
+      { label: 'Taxa de Conclusão', value: `${completionRate}%`, color: [16, 185, 129] },
+      { label: 'Atrasadas', value: delayed.toString(), color: [239, 68, 68] },
+      { label: 'Alta Prioridade', value: highPriority.toString(), color: [220, 38, 38] },
+      { label: 'Canceladas', value: cancelled.toString(), color: [107, 114, 128] },
     ]
 
-    autoTable(doc, {
-      startY: yPosition,
-      head: [['Métrica', 'Valor']],
-      body: overviewData,
-      theme: 'grid',
-      headStyles: { fillColor: [16, 185, 129], textColor: [255, 255, 255] },
-      margin: { left: 15, right: 15 },
+    const cardWidth = 45
+    const cardHeight = 25
+    let cardX = 15
+    let cardY = yPosition
+
+    cardData.forEach((card, index) => {
+      // Desenhar card
+      doc.setFillColor(card.color[0], card.color[1], card.color[2])
+      doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 2, 2, 'F')
+
+      // Valor
+      doc.setTextColor(255, 255, 255)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(20)
+      doc.text(card.value, cardX + cardWidth / 2, cardY + 12, { align: 'center' })
+
+      // Label
+      doc.setFontSize(9)
+      doc.setFont('helvetica', 'normal')
+      doc.text(card.label, cardX + cardWidth / 2, cardY + 20, { align: 'center' })
+
+      // Próximo card
+      if ((index + 1) % 4 === 0) {
+        cardX = 15
+        cardY += cardHeight + 5
+      } else {
+        cardX += cardWidth + 5
+      }
     })
 
-    yPosition = (doc as any).lastAutoTable.finalY + 15
+    yPosition = cardY + 10
   }
 
-  // Adicionar nova página se necessário
-  if (yPosition > 250) {
-    doc.addPage()
-    yPosition = 20
-  }
+  // ========== 2. GRÁFICOS ==========
+  if (options.includeCharts && filteredActions.length > 0) {
+    if (yPosition > 220) {
+      doc.addPage()
+      yPosition = 20
+    }
 
-  // Planos de Ação
-  if (options.includeActions && filteredActions.length > 0) {
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(16)
-    doc.text('2. Planos de Ação', 15, yPosition)
+    doc.setFontSize(18)
+    doc.setTextColor(16, 185, 129)
+    doc.text('2. Análise por Gráficos', 15, yPosition)
+    yPosition += 3
+    doc.setDrawColor(16, 185, 129)
+    doc.line(15, yPosition, 195, yPosition)
     yPosition += 10
 
-    const actionsData = filteredActions.map(action => [
-      action.title,
-      action.sector,
-      action.status,
-      action.priority,
-      action.responsible,
-      new Date(action.deadline).toLocaleDateString('pt-BR'),
-    ])
+    doc.setTextColor(0, 0, 0)
 
-    autoTable(doc, {
-      startY: yPosition,
-      head: [['Título', 'Setor', 'Status', 'Prioridade', 'Responsável', 'Prazo']],
-      body: actionsData,
-      theme: 'striped',
-      headStyles: { fillColor: [16, 185, 129], textColor: [255, 255, 255] },
-      margin: { left: 15, right: 15 },
-      styles: { fontSize: 8, cellPadding: 3 },
-      columnStyles: {
-        0: { cellWidth: 50 },
-        1: { cellWidth: 25 },
-        2: { cellWidth: 25 },
-        3: { cellWidth: 25 },
-        4: { cellWidth: 30 },
-        5: { cellWidth: 25 },
+    // 2.1 Distribuição por Status
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(12)
+    doc.text('2.1 Distribuição por Status', 15, yPosition)
+    yPosition += 8
+
+    const statusData = [
+      {
+        label: 'Pendente',
+        value: filteredActions.filter(a => a.status === 'Pendente').length,
+        color: '#eab308'
       },
+      {
+        label: 'Em Andamento',
+        value: filteredActions.filter(a => a.status === 'Em Andamento').length,
+        color: '#3b82f6'
+      },
+      {
+        label: 'Concluído',
+        value: filteredActions.filter(a => a.status === 'Concluído').length,
+        color: '#10b981'
+      },
+      {
+        label: 'Cancelado',
+        value: filteredActions.filter(a => a.status === 'Cancelado').length,
+        color: '#6b7280'
+      },
+    ].filter(item => item.value > 0)
+
+    createPieChartSimple(doc, 15, yPosition, statusData)
+    yPosition += 75
+
+    // 2.2 Distribuição por Prioridade
+    if (yPosition > 200) {
+      doc.addPage()
+      yPosition = 20
+    }
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(12)
+    doc.text('2.2 Distribuição por Prioridade', 15, yPosition)
+    yPosition += 8
+
+    const priorityData = [
+      {
+        label: 'Baixa',
+        value: filteredActions.filter(a => a.priority === 'Baixa').length,
+        color: '#3b82f6'
+      },
+      {
+        label: 'Média',
+        value: filteredActions.filter(a => a.priority === 'Média').length,
+        color: '#f59e0b'
+      },
+      {
+        label: 'Alta',
+        value: filteredActions.filter(a => a.priority === 'Alta').length,
+        color: '#ef4444'
+      },
+      {
+        label: 'Crítica',
+        value: filteredActions.filter(a => a.priority === 'Crítica').length,
+        color: '#dc2626'
+      },
+    ].filter(item => item.value > 0)
+
+    createPieChartSimple(doc, 15, yPosition, priorityData)
+    yPosition += 75
+
+    // 2.3 Ações por Setor
+    if (yPosition > 200) {
+      doc.addPage()
+      yPosition = 20
+    }
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(12)
+    doc.text('2.3 Ações por Setor', 15, yPosition)
+    yPosition += 8
+
+    const sectorCounts: { [key: string]: number } = {}
+    filteredActions.forEach(action => {
+      sectorCounts[action.sector] = (sectorCounts[action.sector] || 0) + 1
     })
 
-    yPosition = (doc as any).lastAutoTable.finalY + 15
+    const sectorData = Object.entries(sectorCounts).map(([name, value]) => ({
+      label: name,
+      value,
+      color: filteredActions.find(a => a.sector === name)?.sectorColor || '#10b981',
+    }))
+
+    if (sectorData.length > 0) {
+      const tableData = sectorData.map(s => [s.label, s.value.toString()])
+
+      autoTable(doc, {
+        startY: yPosition,
+        head: [['Setor', 'Quantidade']],
+        body: tableData,
+        theme: 'grid',
+        headStyles: { fillColor: [16, 185, 129] },
+        margin: { left: 15, right: 15 },
+        styles: { fontSize: 10 },
+      })
+
+      yPosition = (doc as any).lastAutoTable.finalY + 15
+    }
   }
 
-  // Detalhes das Ações
+  // ========== 3. TIMELINE ==========
+  if (filteredActions.length > 0) {
+    doc.addPage()
+    yPosition = 20
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(18)
+    doc.setTextColor(16, 185, 129)
+    doc.text('3. Timeline - Próximas Entregas', 15, yPosition)
+    yPosition += 3
+    doc.setDrawColor(16, 185, 129)
+    doc.line(15, yPosition, 195, yPosition)
+    yPosition += 10
+
+    doc.setTextColor(0, 0, 0)
+
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+
+    const activeActions = filteredActions
+      .filter(a => a.status !== 'Concluído' && a.status !== 'Cancelado')
+      .map(action => {
+        const deadline = new Date(action.deadline)
+        deadline.setHours(0, 0, 0, 0)
+        const daysRemaining = Math.ceil((deadline.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+        return { ...action, daysRemaining }
+      })
+      .sort((a, b) => a.daysRemaining - b.daysRemaining)
+      .slice(0, 10) // Top 10 próximas
+
+    if (activeActions.length > 0) {
+      activeActions.forEach((action, index) => {
+        if (yPosition > 260) {
+          doc.addPage()
+          yPosition = 20
+        }
+
+        const isUrgent = action.daysRemaining <= 7
+
+        // Barra lateral colorida
+        doc.setFillColor(action.sectorColor)
+        doc.rect(15, yPosition - 2, 2, 16, 'F')
+
+        // Dias restantes - destaque
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(14)
+        if (isUrgent && action.daysRemaining >= 0) {
+          doc.setTextColor(239, 68, 68)
+        } else if (action.daysRemaining < 0) {
+          doc.setTextColor(220, 38, 38)
+        } else {
+          doc.setTextColor(16, 185, 129)
+        }
+        const daysText = action.daysRemaining < 0
+          ? `${Math.abs(action.daysRemaining)}d atraso`
+          : `${action.daysRemaining}d`
+        doc.text(daysText, 190, yPosition + 4, { align: 'right' })
+
+        // Título
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(10)
+        doc.setTextColor(0, 0, 0)
+        const titleLines = doc.splitTextToSize(action.title, 150)
+        doc.text(titleLines[0], 20, yPosition + 4)
+
+        // Informações
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(8)
+        doc.setTextColor(100, 100, 100)
+        doc.text(
+          `${action.sector} | ${action.responsible} | ${new Date(action.deadline).toLocaleDateString('pt-BR')}`,
+          20,
+          yPosition + 10
+        )
+
+        // Status e Prioridade
+        doc.setFontSize(7)
+        doc.text(`${action.status} - ${action.priority}`, 20, yPosition + 14)
+
+        yPosition += 20
+      })
+    } else {
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(10)
+      doc.text('Nenhuma ação pendente no momento', 15, yPosition)
+      yPosition += 10
+    }
+  }
+
+  // ========== 4. PLANOS DE AÇÃO DETALHADOS ==========
   if (options.includeActions && filteredActions.length > 0) {
+    doc.addPage()
+    yPosition = 20
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(18)
+    doc.setTextColor(16, 185, 129)
+    doc.text('4. Planos de Ação Detalhados', 15, yPosition)
+    yPosition += 3
+    doc.setDrawColor(16, 185, 129)
+    doc.line(15, yPosition, 195, yPosition)
+    yPosition += 10
+
+    doc.setTextColor(0, 0, 0)
+
     filteredActions.forEach((action, index) => {
-      // Nova página para cada ação detalhada
-      if (index > 0 || yPosition > 200) {
+      if (index > 0) {
         doc.addPage()
         yPosition = 20
       }
 
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(14)
-      doc.text(`Ação ${index + 1}: ${action.title}`, 15, yPosition)
-      yPosition += 8
+      // Cabeçalho da ação
+      doc.setFillColor(16, 185, 129)
+      doc.rect(15, yPosition - 5, 180, 12, 'F')
 
-      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(255, 255, 255)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(12)
+      doc.text(`${index + 1}. ${action.title}`, 20, yPosition + 2)
+      yPosition += 12
+
+      // Badges
+      doc.setFontSize(8)
+      doc.setFont('helvetica', 'bold')
+
+      // Setor
+      const sectorColor = action.sectorColor
+      doc.setFillColor(sectorColor)
+      doc.roundedRect(15, yPosition, 30, 6, 1, 1, 'F')
+      doc.setTextColor(255, 255, 255)
+      doc.text(action.sector, 30, yPosition + 4, { align: 'center' })
+
+      // Status
+      const statusColors: { [key: string]: string } = {
+        'Pendente': '#eab308',
+        'Em Andamento': '#3b82f6',
+        'Concluído': '#10b981',
+        'Cancelado': '#6b7280'
+      }
+      doc.setFillColor(statusColors[action.status] || '#6b7280')
+      doc.roundedRect(48, yPosition, 30, 6, 1, 1, 'F')
+      doc.text(action.status, 63, yPosition + 4, { align: 'center' })
+
+      // Prioridade
+      const priorityColors: { [key: string]: string } = {
+        'Baixa': '#3b82f6',
+        'Média': '#f59e0b',
+        'Alta': '#ef4444',
+        'Crítica': '#dc2626'
+      }
+      doc.setFillColor(priorityColors[action.priority] || '#6b7280')
+      doc.roundedRect(81, yPosition, 25, 6, 1, 1, 'F')
+      doc.text(action.priority, 93.5, yPosition + 4, { align: 'center' })
+
+      yPosition += 12
+
+      doc.setTextColor(0, 0, 0)
+
+      // Por quê?
+      doc.setFont('helvetica', 'bold')
       doc.setFontSize(10)
-
-      // Descrição
-      doc.setFont('helvetica', 'bold')
-      doc.text('Por quê?', 15, yPosition)
+      doc.text('POR QUÊ?', 15, yPosition)
       yPosition += 5
+
       doc.setFont('helvetica', 'normal')
+      doc.setFontSize(9)
       const descLines = doc.splitTextToSize(action.description, 180)
       doc.text(descLines, 15, yPosition)
       yPosition += descLines.length * 5 + 5
 
-      // Como
+      // Como?
       doc.setFont('helvetica', 'bold')
-      doc.text('Como?', 15, yPosition)
+      doc.setFontSize(10)
+      doc.text('COMO?', 15, yPosition)
       yPosition += 5
+
       doc.setFont('helvetica', 'normal')
+      doc.setFontSize(9)
       const howLines = doc.splitTextToSize(action.how, 180)
       doc.text(howLines, 15, yPosition)
-      yPosition += howLines.length * 5 + 5
+      yPosition += howLines.length * 5 + 10
 
-      // Informações adicionais
+      // Informações em tabela
       const infoData = [
-        ['Setor', action.sector],
-        ['Status', action.status],
-        ['Prioridade', action.priority],
         ['Responsável', action.responsible],
         ['Prazo', new Date(action.deadline).toLocaleDateString('pt-BR')],
-        ['Custo', `R$ ${action.cost.toLocaleString('pt-BR')}`],
+        ['Custo', `R$ ${action.cost.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`],
       ]
 
       if (action.indicator) {
@@ -184,9 +597,9 @@ export async function generatePDFReport(
         body: infoData,
         theme: 'plain',
         margin: { left: 15 },
-        styles: { fontSize: 10 },
+        styles: { fontSize: 9, cellPadding: 2 },
         columnStyles: {
-          0: { cellWidth: 40, fontStyle: 'bold' },
+          0: { cellWidth: 40, fontStyle: 'bold', textColor: [16, 185, 129] },
           1: { cellWidth: 140 },
         },
       })
@@ -194,27 +607,34 @@ export async function generatePDFReport(
       yPosition = (doc as any).lastAutoTable.finalY + 10
 
       // Evidências
-      if (options.includeEvidences && action.evidences.length > 0) {
+      if (options.includeEvidences && action.evidences && action.evidences.length > 0) {
         doc.setFont('helvetica', 'bold')
-        doc.setFontSize(12)
-        doc.text(`Evidências (${action.evidences.length})`, 15, yPosition)
-        yPosition += 5
+        doc.setFontSize(10)
+        doc.text(`EVIDÊNCIAS (${action.evidences.length})`, 15, yPosition)
+        yPosition += 7
 
         action.evidences.forEach((evidence, evidx) => {
+          if (yPosition > 270) {
+            doc.addPage()
+            yPosition = 20
+          }
+
           doc.setFont('helvetica', 'bold')
-          doc.setFontSize(10)
+          doc.setFontSize(9)
           doc.text(`${evidx + 1}. ${evidence.name}`, 20, yPosition)
           yPosition += 5
 
           doc.setFont('helvetica', 'normal')
-          doc.setFontSize(9)
+          doc.setFontSize(8)
           const evidDescLines = doc.splitTextToSize(evidence.description, 170)
           doc.text(evidDescLines, 20, yPosition)
           yPosition += evidDescLines.length * 4 + 2
 
-          doc.setFont('helvetica', 'italic')
           if (evidence.url) {
+            doc.setFont('helvetica', 'italic')
+            doc.setTextColor(59, 130, 246)
             doc.text(`URL: ${evidence.url}`, 20, yPosition)
+            doc.setTextColor(0, 0, 0)
             yPosition += 5
           }
           yPosition += 3
@@ -223,18 +643,30 @@ export async function generatePDFReport(
     })
   }
 
-  // Rodapé em todas as páginas
+  // ========== RODAPÉ EM TODAS AS PÁGINAS ==========
   const pageCount = doc.getNumberOfPages()
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i)
+
+    // Linha superior do rodapé
+    doc.setDrawColor(16, 185, 129)
+    doc.setLineWidth(0.5)
+    doc.line(15, 285, 195, 285)
+
     doc.setFontSize(8)
     doc.setFont('helvetica', 'italic')
-    doc.setTextColor(128, 128, 128)
+    doc.setTextColor(100, 100, 100)
     doc.text(
-      `Página ${i} de ${pageCount} | Gestão de Planos de Ação`,
+      `Página ${i} de ${pageCount}`,
       105,
       290,
       { align: 'center' }
+    )
+    doc.text(
+      'Gestão de Planos de Ação',
+      195,
+      290,
+      { align: 'right' }
     )
   }
 
