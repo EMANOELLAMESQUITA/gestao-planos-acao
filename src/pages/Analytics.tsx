@@ -1,10 +1,10 @@
 import { useState, useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ActionPlan } from '@/types'
+import type { ActionPlan } from '@/types'
 import { BarChart3, PieChart as PieChartIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from 'recharts'
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts'
 
 interface AnalyticsProps {
   actions: ActionPlan[]
@@ -62,8 +62,6 @@ export function Analytics({ actions, sectors }: AnalyticsProps) {
       color: filteredActions.find(a => a.sector === name)?.sectorColor || '#10b981',
     }))
   }, [filteredActions])
-
-  const total = filteredActions.length
 
   return (
     <div className="space-y-6">

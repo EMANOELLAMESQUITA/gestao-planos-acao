@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Sector } from '@/types'
+import type { Sector } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Plus, Pencil, Trash2, Building2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Field } from '@/components/ui/field'
+import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 
@@ -111,16 +111,19 @@ export function Sectors({ sectors, onSectorAdd, onSectorEdit, onSectorDelete, ac
               <DialogTitle>{editingSector ? 'Editar Setor' : 'Novo Setor'}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <Field label="Nome do Setor *">
+              <div className="space-y-2">
+                <Label htmlFor="sector-name">Nome do Setor *</Label>
                 <Input
+                  id="sector-name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Ex: Qualidade, Financeiro, TI"
                   required
                 />
-              </Field>
+              </div>
 
-              <Field label="Cor *">
+              <div className="space-y-2">
+                <Label>Cor *</Label>
                 <div className="space-y-3">
                   <div className="grid grid-cols-8 gap-2">
                     {predefinedColors.map(color => (
@@ -147,16 +150,18 @@ export function Sectors({ sectors, onSectorAdd, onSectorEdit, onSectorDelete, ac
                     </span>
                   </div>
                 </div>
-              </Field>
+              </div>
 
-              <Field label="Descrição (opcional)">
+              <div className="space-y-2">
+                <Label htmlFor="sector-description">Descrição (opcional)</Label>
                 <Textarea
+                  id="sector-description"
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Breve descrição do setor"
                   rows={3}
                 />
-              </Field>
+              </div>
 
               <div className="flex justify-end gap-2 pt-4">
                 <Button type="button" variant="outline" onClick={() => {

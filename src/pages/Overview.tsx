@@ -1,7 +1,6 @@
 import { Card, CardContent } from '@/components/ui/card'
 import { Target, Clock, CheckCircle2, AlertCircle, Zap, Users, Calendar } from 'lucide-react'
-import { ActionPlan } from '@/types'
-import { Badge } from '@/components/ui/badge'
+import type { ActionPlan } from '@/types'
 
 interface OverviewProps {
   actions: ActionPlan[]

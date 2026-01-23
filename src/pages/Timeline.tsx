@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ActionPlan } from '@/types'
+import type { ActionPlan } from '@/types'
 import { Calendar, AlertTriangle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 

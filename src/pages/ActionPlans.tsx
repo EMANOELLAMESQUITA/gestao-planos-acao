@@ -1,13 +1,13 @@
 import { useState, useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ActionPlan, ActionStatus, ActionPriority, Sector } from '@/types'
+import type { ActionPlan, ActionStatus, ActionPriority, Sector } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Plus, Search, Pencil, Trash2, Paperclip, Filter } from 'lucide-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Field } from '@/components/ui/field'
+import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 
@@ -162,26 +162,31 @@ export function ActionPlans({ actions, sectors, onActionAdd, onActionEdit, onAct
                   <DialogTitle>{editingAction ? 'Editar Ação' : 'Nova Ação'}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
-                  <Field label="Título / Nome da Ação *">
+                  <div className="space-y-2">
+                    <Label htmlFor="action-title">Título / Nome da Ação *</Label>
                     <Input
+                      id="action-title"
                       value={formData.title}
                       onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                       placeholder="Ex: Implementar novo sistema"
                       required
                     />
-                  </Field>
+                  </div>
 
-                  <Field label="Descrição (Por quê?) *">
+                  <div className="space-y-2">
+                    <Label htmlFor="action-description">Descrição (Por quê?) *</Label>
                     <Textarea
+                      id="action-description"
                       value={formData.description}
                       onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                       placeholder="Descreva o motivo e objetivo desta ação"
                       required
                     />
-                  </Field>
+                  </div>
 
                   <div className="grid grid-cols-2 gap-4">
-                    <Field label="Setor *">
+                    <div className="space-y-2">
+                      <Label>Setor *</Label>
                       <Select value={formData.sector} onValueChange={(value) => setFormData({ ...formData, sector: value })}>
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione um setor" />
@@ -200,9 +205,10 @@ export function ActionPlans({ actions, sectors, onActionAdd, onActionEdit, onAct
                           ))}
                         </SelectContent>
                       </Select>
-                    </Field>
+                    </div>
 
-                    <Field label="Status *">
+                    <div className="space-y-2">
+                      <Label>Status *</Label>
                       <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value as ActionStatus })}>
                         <SelectTrigger>
                           <SelectValue />
@@ -214,20 +220,23 @@ export function ActionPlans({ actions, sectors, onActionAdd, onActionEdit, onAct
                           <SelectItem value="Cancelado">Cancelado</SelectItem>
                         </SelectContent>
                       </Select>
-                    </Field>
+                    </div>
                   </div>
 
-                  <Field label="Como (Passo a passo) *">
+                  <div className="space-y-2">
+                    <Label htmlFor="action-how">Como (Passo a passo) *</Label>
                     <Textarea
+                      id="action-how"
                       value={formData.how}
                       onChange={(e) => setFormData({ ...formData, how: e.target.value })}
                       placeholder="Descreva os passos para executar esta ação"
                       required
                     />
-                  </Field>
+                  </div>
 
                   <div className="grid grid-cols-2 gap-4">
-                    <Field label="Prioridade *">
+                    <div className="space-y-2">
+                      <Label>Prioridade *</Label>
                       <Select value={formData.priority} onValueChange={(value) => setFormData({ ...formData, priority: value as ActionPriority })}>
                         <SelectTrigger>
                           <SelectValue />
@@ -239,45 +248,53 @@ export function ActionPlans({ actions, sectors, onActionAdd, onActionEdit, onAct
                           <SelectItem value="Crítica">Crítica</SelectItem>
                         </SelectContent>
                       </Select>
-                    </Field>
+                    </div>
 
-                    <Field label="Responsável *">
+                    <div className="space-y-2">
+                      <Label htmlFor="action-responsible">Responsável *</Label>
                       <Input
+                        id="action-responsible"
                         value={formData.responsible}
                         onChange={(e) => setFormData({ ...formData, responsible: e.target.value })}
                         placeholder="Nome do responsável"
                         required
                       />
-                    </Field>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
-                    <Field label="Prazo *">
+                    <div className="space-y-2">
+                      <Label htmlFor="action-deadline">Prazo *</Label>
                       <Input
+                        id="action-deadline"
                         type="date"
                         value={formData.deadline}
                         onChange={(e) => setFormData({ ...formData, deadline: e.target.value })}
                         required
                       />
-                    </Field>
+                    </div>
 
-                    <Field label="Custo">
+                    <div className="space-y-2">
+                      <Label htmlFor="action-cost">Custo</Label>
                       <Input
+                        id="action-cost"
                         type="number"
                         value={formData.cost}
                         onChange={(e) => setFormData({ ...formData, cost: Number(e.target.value) })}
                         placeholder="0"
                       />
-                    </Field>
+                    </div>
                   </div>
 
-                  <Field label="Indicador (opcional)">
+                  <div className="space-y-2">
+                    <Label htmlFor="action-indicator">Indicador (opcional)</Label>
                     <Input
+                      id="action-indicator"
                       value={formData.indicator}
                       onChange={(e) => setFormData({ ...formData, indicator: e.target.value })}
                       placeholder="Ex: Taxa de defeitos, % de redução"
                     />
-                  </Field>
+                  </div>
 
                   <div className="flex justify-end gap-2 pt-4">
                     <Button type="button" variant="outline" onClick={() => {

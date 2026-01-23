@@ -1,4 +1,4 @@
-import { ActionPlan, Sector } from '@/types'
+import type { ActionPlan, Sector } from '@/types'
 
 export const mockSectors: Sector[] = [
   { id: '1', name: 'Qualidade', color: '#10b981', description: 'Setor de controle de qualidade' },
