@@ -1,0 +1,58 @@
+import { ActionPlan, Sector } from '@/types'
+
+export const mockSectors: Sector[] = [
+  { id: '1', name: 'Qualidade', color: '#10b981', description: 'Setor de controle de qualidade' },
+  { id: '2', name: 'Financeiro', color: '#ef4444', description: 'Setor financeiro' },
+  { id: '3', name: 'TI', color: '#8b5cf6', description: 'Tecnologia da Informação' },
+]
+
+export const mockActionPlans: ActionPlan[] = [
+  {
+    id: '1',
+    title: 'Implementar novo sistema de controle de qualidade',
+    description: 'Desenvolver e implementar um novo sistema para melhorar o controle de qualidade',
+    sector: 'Qualidade',
+    sectorColor: '#10b981',
+    how: 'Realizar análise de requisitos, desenvolver sistema, treinar equipe, implementar gradualmente',
+    status: 'Em Andamento',
+    priority: 'Alta',
+    responsible: 'Maria Silva',
+    deadline: '2026-02-20',
+    cost: 15000,
+    indicator: 'Taxa de defeitos',
+    evidences: 0,
+    createdAt: '2026-01-15',
+  },
+  {
+    id: '2',
+    title: 'Reduzir custos operacionais em 15%',
+    description: 'Analisar processos atuais e implementar melhorias para reduzir custos',
+    sector: 'Financeiro',
+    sectorColor: '#ef4444',
+    how: 'Mapear processos, identificar desperdícios, propor melhorias, implementar mudanças',
+    status: 'Pendente',
+    priority: 'Crítica',
+    responsible: 'João Santos',
+    deadline: '2026-04-21',
+    cost: 8000,
+    indicator: 'Redução percentual de custos',
+    evidences: 0,
+    createdAt: '2026-01-18',
+  },
+  {
+    id: '3',
+    title: 'Treinamento de equipe em novas tecnologias',
+    description: 'Programa de capacitação para atualização tecnológica',
+    sector: 'TI',
+    sectorColor: '#8b5cf6',
+    how: 'Contratar instrutores, preparar material, agendar turmas, avaliar resultados',
+    status: 'Concluído',
+    priority: 'Média',
+    responsible: 'Carlos Oliveira',
+    deadline: '2026-01-11',
+    cost: 12000,
+    indicator: 'Satisfação dos participantes',
+    evidences: 0,
+    createdAt: '2025-12-01',
+  },
+]
