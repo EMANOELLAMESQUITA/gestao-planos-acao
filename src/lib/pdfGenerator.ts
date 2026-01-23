@@ -254,10 +254,10 @@ export async function generatePDFReport(
     `A taxa de conclusão atual é de ${completionRate}%, com ${completed} ações concluídas.`,
     '',
     'O documento está estruturado em 4 seções principais:',
-    '• Visão Geral - métricas e indicadores chave',
-    '• Análise Gráfica - distribuição por status, prioridade e setor',
-    '• Timeline - próximas entregas e prazos',
-    '• Detalhamento Completo - informações detalhadas de cada plano de ação'
+    '• Visão Geral - métricas e indicadores chave (8 cards coloridos)',
+    '• Análise Gráfica - gráficos de pizza circulares com percentuais',
+    '• Timeline - top 10 próximas entregas com indicadores de urgência',
+    '• Planos de Ação - tabela geral consolidada + detalhamento individual (5W2H)'
   ]
 
   summaryText.forEach(line => {
@@ -598,7 +598,7 @@ export async function generatePDFReport(
     }
   }
 
-  // ========== 4. PLANOS DE AÇÃO DETALHADOS ==========
+  // ========== 4. PLANOS DE AÇÃO ==========
   if (options.includeActions && filteredActions.length > 0) {
     doc.addPage()
     yPosition = 20
@@ -606,7 +606,7 @@ export async function generatePDFReport(
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(18)
     doc.setTextColor(16, 185, 129)
-    doc.text('4. Planos de Ação Detalhados', 15, yPosition)
+    doc.text('4. Planos de Ação', 15, yPosition)
     yPosition += 3
     doc.setDrawColor(16, 185, 129)
     doc.line(15, yPosition, 195, yPosition)
@@ -614,21 +614,142 @@ export async function generatePDFReport(
 
     doc.setTextColor(0, 0, 0)
 
+    // ========== 4.1 PLANO DE AÇÃO GERAL (TABELA) ==========
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(14)
+    doc.setTextColor(16, 185, 129)
+    doc.text('4.1 Plano de Ação Geral', 15, yPosition)
+    yPosition += 8
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(10)
+    doc.setTextColor(60, 60, 60)
+    doc.text('Visão consolidada de todos os planos de ação com informações principais', 15, yPosition)
+    yPosition += 8
+
+    // Criar tabela geral
+    const generalTableData = filteredActions.map((action, index) => {
+      const statusColors: { [key: string]: [number, number, number] } = {
+        'Pendente': [234, 179, 8],
+        'Em Andamento': [59, 130, 246],
+        'Concluído': [16, 185, 129],
+        'Cancelado': [107, 114, 128]
+      }
+
+      const priorityColors: { [key: string]: [number, number, number] } = {
+        'Baixa': [59, 130, 246],
+        'Média': [245, 158, 11],
+        'Alta': [239, 68, 68],
+        'Crítica': [220, 38, 38]
+      }
+
+      return [
+        (index + 1).toString(),
+        action.title,
+        action.sector,
+        action.responsible,
+        new Date(action.deadline).toLocaleDateString('pt-BR'),
+        action.status,
+        action.priority
+      ]
+    })
+
+    autoTable(doc, {
+      startY: yPosition,
+      head: [['#', 'Título', 'Setor', 'Responsável', 'Prazo', 'Status', 'Prioridade']],
+      body: generalTableData,
+      theme: 'striped',
+      headStyles: {
+        fillColor: [16, 185, 129],
+        fontSize: 9,
+        fontStyle: 'bold',
+        halign: 'center'
+      },
+      columnStyles: {
+        0: { cellWidth: 8, halign: 'center' },
+        1: { cellWidth: 50 },
+        2: { cellWidth: 30 },
+        3: { cellWidth: 30 },
+        4: { cellWidth: 20, halign: 'center' },
+        5: { cellWidth: 25, halign: 'center' },
+        6: { cellWidth: 22, halign: 'center' }
+      },
+      styles: {
+        fontSize: 8,
+        cellPadding: 3
+      },
+      margin: { left: 15, right: 15 },
+      didParseCell: (data) => {
+        // Colorir células de Status
+        if (data.column.index === 5 && data.section === 'body') {
+          const status = data.cell.raw as string
+          const statusColors: { [key: string]: [number, number, number] } = {
+            'Pendente': [234, 179, 8],
+            'Em Andamento': [59, 130, 246],
+            'Concluído': [16, 185, 129],
+            'Cancelado': [107, 114, 128]
+          }
+          if (statusColors[status]) {
+            data.cell.styles.fillColor = statusColors[status]
+            data.cell.styles.textColor = [255, 255, 255]
+            data.cell.styles.fontStyle = 'bold'
+          }
+        }
+        // Colorir células de Prioridade
+        if (data.column.index === 6 && data.section === 'body') {
+          const priority = data.cell.raw as string
+          const priorityColors: { [key: string]: [number, number, number] } = {
+            'Baixa': [59, 130, 246],
+            'Média': [245, 158, 11],
+            'Alta': [239, 68, 68],
+            'Crítica': [220, 38, 38]
+          }
+          if (priorityColors[priority]) {
+            data.cell.styles.fillColor = priorityColors[priority]
+            data.cell.styles.textColor = [255, 255, 255]
+            data.cell.styles.fontStyle = 'bold'
+          }
+        }
+      }
+    })
+
+    yPosition = (doc as any).lastAutoTable.finalY + 15
+
+    // ========== 4.2 PLANO DE AÇÃO DETALHADO ==========
+    doc.addPage()
+    yPosition = 20
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(14)
+    doc.setTextColor(16, 185, 129)
+    doc.text('4.2 Plano de Ação Detalhado', 15, yPosition)
+    yPosition += 8
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(10)
+    doc.setTextColor(60, 60, 60)
+    doc.text('Detalhamento completo de cada plano de ação com metodologia 5W2H', 15, yPosition)
+    yPosition += 15
+
     filteredActions.forEach((action, index) => {
       if (index > 0) {
         doc.addPage()
         yPosition = 20
       }
 
-      // Cabeçalho da ação
+      // Cabeçalho da ação com número
       doc.setFillColor(16, 185, 129)
-      doc.rect(15, yPosition - 5, 180, 12, 'F')
+      doc.rect(15, yPosition - 5, 180, 14, 'F')
 
       doc.setTextColor(255, 255, 255)
       doc.setFont('helvetica', 'bold')
+      doc.setFontSize(11)
+      doc.text(`Plano de Ação ${index + 1} de ${filteredActions.length}`, 20, yPosition + 2)
+
       doc.setFontSize(12)
-      doc.text(`${index + 1}. ${action.title}`, 20, yPosition + 2)
-      yPosition += 12
+      const titleLines = doc.splitTextToSize(action.title, 160)
+      doc.text(titleLines[0], 20, yPosition + 8)
+      yPosition += 14
 
       // Badges
       doc.setFontSize(8)

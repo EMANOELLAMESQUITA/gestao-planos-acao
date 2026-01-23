@@ -84,7 +84,7 @@ export function Reports({ actions, sectors }: ReportsProps) {
       <Alert className="border-primary/30 bg-primary/5">
         <Info className="h-4 w-4 text-primary" />
         <AlertDescription>
-          <strong className="text-primary">Relatório Completo em PDF:</strong> Inclui sumário executivo, visão geral com 8 métricas coloridas, <strong>gráficos de pizza circulares com percentuais</strong> (Status, Prioridade e Setores), timeline visual de entregas com indicadores de urgência, e detalhamento completo de cada plano de ação com evidências destacadas. Layout profissional com capa, rodapé e numeração de páginas.
+          <strong className="text-primary">Relatório Completo em PDF:</strong> Inclui capa profissional, sumário executivo, visão geral com 8 métricas coloridas, <strong>gráficos de pizza circulares com percentuais</strong>, timeline de entregas, <strong>tabela geral consolidada dos planos de ação</strong> (com status e prioridade coloridos), e <strong>detalhamento individual completo</strong> de cada ação com metodologia 5W2H, evidências em boxes destacados, rodapé e numeração de páginas.
         </AlertDescription>
       </Alert>
 
@@ -350,42 +350,101 @@ export function Reports({ actions, sectors }: ReportsProps) {
               {/* Planos de Ação */}
               {sections.actions && (
                 <div>
-                  <h3 className="text-xl font-bold mb-4">4. Planos de Ação Detalhados ({filteredActions.length})</h3>
-                  <div className="space-y-3">
+                  <h3 className="text-xl font-bold mb-4">4. Planos de Ação ({filteredActions.length})</h3>
+                  <div className="space-y-4">
+                    {/* 4.1 Plano Geral */}
+                    <div className="p-4 bg-primary/5 rounded-lg border-2 border-primary/20">
+                      <p className="text-sm font-bold text-primary mb-2">4.1 Plano de Ação Geral</p>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        Tabela consolidada com visão geral de todos os planos de ação
+                      </p>
+                      <div className="bg-background rounded border p-3">
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="border-b">
+                              <th className="text-left p-1">#</th>
+                              <th className="text-left p-1">Título</th>
+                              <th className="text-left p-1">Setor</th>
+                              <th className="text-left p-1">Status</th>
+                              <th className="text-left p-1">Prioridade</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredActions.slice(0, 3).map((action, idx) => (
+                              <tr key={action.id} className="border-b">
+                                <td className="p-1">{idx + 1}</td>
+                                <td className="p-1 truncate max-w-[120px]">{action.title}</td>
+                                <td className="p-1">{action.sector}</td>
+                                <td className="p-1">
+                                  <span className="text-xs px-1 py-0.5 rounded bg-muted">{action.status}</span>
+                                </td>
+                                <td className="p-1">
+                                  <span className="text-xs px-1 py-0.5 rounded bg-muted">{action.priority}</span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {filteredActions.length > 3 && (
+                          <p className="text-xs text-muted-foreground text-center mt-2">
+                            + {filteredActions.length - 3} ações na tabela completa do PDF
+                          </p>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2 italic">
+                        Colunas: # | Título | Setor | Responsável | Prazo | Status | Prioridade (coloridos)
+                      </p>
+                    </div>
+
+                    {/* 4.2 Plano Detalhado */}
                     <div className="p-4 bg-background rounded-lg border">
-                      <p className="text-sm font-semibold mb-2">Cada plano de ação inclui:</p>
+                      <p className="text-sm font-bold text-primary mb-2">4.2 Plano de Ação Detalhado</p>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        Cada ação em página individual com metodologia 5W2H completa
+                      </p>
                       <ul className="space-y-1 text-xs text-muted-foreground">
-                        <li>• Título com badges de setor, status e prioridade</li>
-                        <li>• <strong>POR QUÊ?</strong> - Descrição do problema/oportunidade</li>
-                        <li>• <strong>COMO?</strong> - Plano de execução detalhado</li>
+                        <li>• Cabeçalho verde: "Plano de Ação X de Y" + Título</li>
+                        <li>• 3 badges coloridos: Setor | Status | Prioridade</li>
+                        <li>• <strong className="text-primary">POR QUÊ?</strong> - Descrição com fundo destacado</li>
+                        <li>• <strong className="text-primary">COMO?</strong> - Plano de execução com fundo destacado</li>
                         <li>• Tabela: Responsável, Prazo, Custo e Indicador</li>
-                        {sections.evidences && <li>• <strong>EVIDÊNCIAS</strong> - Anexos e comprovações</li>}
+                        {sections.evidences && (
+                          <li>• <strong className="text-primary">EVIDÊNCIAS</strong> - Boxes individuais com nome, descrição e URL</li>
+                        )}
                       </ul>
                     </div>
 
-                    {filteredActions.slice(0, 2).map(action => (
-                      <div key={action.id} className="p-4 bg-background rounded-lg border">
-                        <div className="flex items-start gap-3">
-                          <div
-                            className="w-1 h-16 rounded-full flex-shrink-0"
-                            style={{ backgroundColor: action.sectorColor }}
-                          ></div>
-                          <div className="flex-1">
-                            <h4 className="font-semibold">{action.title}</h4>
-                            <p className="text-sm text-muted-foreground mt-1">{action.sector}</p>
-                            <div className="flex gap-2 mt-2">
-                              <span className="text-xs px-2 py-1 rounded bg-muted">{action.status}</span>
-                              <span className="text-xs px-2 py-1 rounded bg-muted">{action.priority}</span>
+                    {/* Preview de ações */}
+                    <div className="p-3 bg-muted/30 rounded border">
+                      <p className="text-xs font-semibold mb-2">Preview das ações:</p>
+                      <div className="space-y-2">
+                        {filteredActions.slice(0, 2).map((action, idx) => (
+                          <div key={action.id} className="p-2 bg-background rounded border text-xs">
+                            <div className="flex items-center gap-2">
+                              <div
+                                className="w-1 h-12 rounded-full"
+                                style={{ backgroundColor: action.sectorColor }}
+                              ></div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold truncate">
+                                  {idx + 1}. {action.title}
+                                </p>
+                                <p className="text-muted-foreground text-xs">{action.sector}</p>
+                                <div className="flex gap-1 mt-1">
+                                  <span className="text-xs px-1.5 py-0.5 rounded bg-muted">{action.status}</span>
+                                  <span className="text-xs px-1.5 py-0.5 rounded bg-muted">{action.priority}</span>
+                                </div>
+                              </div>
                             </div>
                           </div>
-                        </div>
+                        ))}
                       </div>
-                    ))}
-                    {filteredActions.length > 2 && (
-                      <div className="text-sm text-muted-foreground text-center">
-                        + {filteredActions.length - 2} ações adicionais serão incluídas no PDF
-                      </div>
-                    )}
+                      {filteredActions.length > 2 && (
+                        <p className="text-xs text-muted-foreground text-center mt-2">
+                          + {filteredActions.length - 2} ações detalhadas no PDF
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
