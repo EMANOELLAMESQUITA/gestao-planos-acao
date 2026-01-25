@@ -369,7 +369,7 @@ export async function generatePDFReport(
 
     doc.setTextColor(0, 0, 0)
 
-    // 2.1 Distribuição por Status
+    // 2.1 Distribuição por Status (Pizza + Tabela lado a lado)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
     doc.setTextColor(0, 0, 0)
@@ -399,11 +399,45 @@ export async function generatePDFReport(
       },
     ].filter(item => item.value > 0)
 
-    // Gráfico de pizza circular
-    createPieChart(doc, 60, yPosition + 25, 22, statusData)
-    yPosition += 75
+    // Layout lado a lado: Gráfico de pizza à esquerda + Tabela à direita
+    const chartStartX = 20
+    const tableStartX = 110
 
-    // 2.2 Distribuição por Prioridade
+    // Gráfico de pizza circular
+    createPieChart(doc, chartStartX + 30, yPosition + 30, 22, statusData)
+
+    // Tabela de Status
+    const statusTableData = statusData.map(s => {
+      const total = filteredActions.length
+      const percentage = ((s.value / total) * 100).toFixed(1)
+      return [s.label, s.value.toString(), `${percentage}%`]
+    })
+
+    autoTable(doc, {
+      startY: yPosition,
+      head: [['Status', 'Qtd', '%']],
+      body: statusTableData,
+      theme: 'grid',
+      headStyles: {
+        fillColor: [16, 185, 129],
+        fontSize: 9,
+        fontStyle: 'bold'
+      },
+      margin: { left: tableStartX },
+      styles: {
+        fontSize: 8,
+        cellPadding: 2
+      },
+      columnStyles: {
+        0: { cellWidth: 35 },
+        1: { cellWidth: 20, halign: 'center' },
+        2: { cellWidth: 20, halign: 'center' }
+      }
+    })
+
+    yPosition = Math.max(yPosition + 70, (doc as any).lastAutoTable.finalY + 10)
+
+    // 2.2 Distribuição por Prioridade (Barra + Tabela lado a lado)
     if (yPosition > 200) {
       doc.addPage()
       yPosition = 20
@@ -438,9 +472,77 @@ export async function generatePDFReport(
       },
     ].filter(item => item.value > 0)
 
-    // Gráfico de pizza circular
-    createPieChart(doc, 60, yPosition + 25, 22, priorityData)
-    yPosition += 75
+    // Layout lado a lado: Gráfico de barras à esquerda + Tabela à direita
+    const priorityChartStartX = 20
+    const priorityTableStartX = 110
+
+    // Gráfico de Barras Horizontais
+    const barHeight = 12
+    const maxPriorityValue = Math.max(...priorityData.map(d => d.value))
+    const barMaxWidth = 70
+
+    priorityData.forEach((item, index) => {
+      const barY = yPosition + index * (barHeight + 4)
+      const barWidthCalc = (item.value / maxPriorityValue) * barMaxWidth
+      const percentage = ((item.value / filteredActions.length) * 100).toFixed(1)
+
+      // Label da prioridade
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8)
+      doc.setTextColor(0, 0, 0)
+      doc.text(item.label, priorityChartStartX, barY + 8)
+
+      // Barra
+      const hexToRgb = (hex: string) => {
+        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
+        return result ? {
+          r: parseInt(result[1], 16),
+          g: parseInt(result[2], 16),
+          b: parseInt(result[3], 16)
+        } : { r: 0, g: 0, b: 0 }
+      }
+
+      const rgb = hexToRgb(item.color)
+      doc.setFillColor(rgb.r, rgb.g, rgb.b)
+      doc.roundedRect(priorityChartStartX + 25, barY, barWidthCalc, barHeight, 1, 1, 'F')
+
+      // Valor e percentual
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8)
+      doc.setTextColor(255, 255, 255)
+      doc.text(`${item.value} (${percentage}%)`, priorityChartStartX + 28, barY + 8)
+    })
+
+    // Tabela de Prioridade
+    const priorityTableData = priorityData.map(p => {
+      const total = filteredActions.length
+      const percentage = ((p.value / total) * 100).toFixed(1)
+      return [p.label, p.value.toString(), `${percentage}%`]
+    })
+
+    autoTable(doc, {
+      startY: yPosition,
+      head: [['Prioridade', 'Qtd', '%']],
+      body: priorityTableData,
+      theme: 'grid',
+      headStyles: {
+        fillColor: [16, 185, 129],
+        fontSize: 9,
+        fontStyle: 'bold'
+      },
+      margin: { left: priorityTableStartX },
+      styles: {
+        fontSize: 8,
+        cellPadding: 2
+      },
+      columnStyles: {
+        0: { cellWidth: 35 },
+        1: { cellWidth: 20, halign: 'center' },
+        2: { cellWidth: 20, halign: 'center' }
+      }
+    })
+
+    yPosition = Math.max(yPosition + priorityData.length * (barHeight + 4) + 10, (doc as any).lastAutoTable.finalY + 10)
 
     // 2.3 Ações por Setor
     if (yPosition > 180) {
