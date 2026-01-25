@@ -145,64 +145,79 @@ export function Header() {
               </button>
             </DialogTrigger>
 
-            <DialogContent>
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <ImageIcon className="h-5 w-5" />
-                Configurar Logo
-              </DialogTitle>
-              <DialogDescription>
-                Adicione uma logo personalizada para o cabeçalho do sistema
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 pt-4">
-              <div className="space-y-2">
-                <Label htmlFor="logoUrl">URL da Logo</Label>
-                <Input
-                  id="logoUrl"
-                  placeholder="https://exemplo.com/logo.png"
-                  value={tempLogoUrl}
-                  onChange={(e) => setTempLogoUrl(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Cole o link direto de uma imagem (PNG, JPG, SVG)
-                </p>
-              </div>
-
-              {/* Preview da Logo */}
-              {tempLogoUrl && (
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <ImageIcon className="h-5 w-5" />
+                  Configurar Logo
+                </DialogTitle>
+                <DialogDescription>
+                  Faça upload de uma imagem personalizada para o cabeçalho do sistema
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 pt-4">
+                {/* Área de Upload */}
                 <div className="space-y-2">
-                  <Label>Pré-visualização</Label>
-                  <div className="border rounded-lg p-4 bg-muted flex items-center justify-center min-h-[100px]">
-                    <img
-                      src={tempLogoUrl}
-                      alt="Preview"
-                      className="max-h-[80px] w-auto max-w-full object-contain"
-                      onError={() => {
-                        const preview = document.getElementById('logo-error')
-                        if (preview) preview.style.display = 'block'
-                      }}
-                    />
-                    <div id="logo-error" style={{ display: 'none' }} className="text-sm text-muted-foreground">
-                      Não foi possível carregar a imagem. Verifique a URL.
+                  <Label>Upload de Imagem</Label>
+                  <div
+                    className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+                      isDragging
+                        ? 'border-primary bg-primary/10'
+                        : 'border-muted-foreground/25 hover:border-primary/50'
+                    }`}
+                    onClick={() => fileInputRef.current?.click()}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                  >
+                    <Upload className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
+                    <p className="text-sm font-medium mb-1">
+                      Clique para selecionar ou arraste uma imagem
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      PNG, JPG, SVG ou GIF (máximo 5MB)
+                    </p>
+                  </div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileInput}
+                    className="hidden"
+                  />
+                </div>
+
+                {/* Preview da Logo */}
+                {tempLogoUrl && (
+                  <div className="space-y-2">
+                    <Label>Pré-visualização</Label>
+                    <div className="border rounded-lg p-4 bg-muted flex items-center justify-center min-h-[100px]">
+                      <img
+                        src={tempLogoUrl}
+                        alt="Preview"
+                        className="max-h-[80px] w-auto max-w-full object-contain"
+                      />
                     </div>
                   </div>
-                </div>
-              )}
-
-              <div className="flex gap-2 pt-4">
-                <Button onClick={handleSaveLogo} className="flex-1">
-                  Salvar Logo
-                </Button>
-                {logoUrl && (
-                  <Button onClick={handleRemoveLogo} variant="destructive" className="flex items-center gap-2">
-                    <X className="h-4 w-4" />
-                    Remover
-                  </Button>
                 )}
+
+                <div className="flex gap-2 pt-4">
+                  <Button
+                    onClick={handleSaveLogo}
+                    className="flex-1"
+                    disabled={!tempLogoUrl}
+                  >
+                    Salvar Logo
+                  </Button>
+                  {logoUrl && (
+                    <Button onClick={handleRemoveLogo} variant="destructive" className="flex items-center gap-2">
+                      <X className="h-4 w-4" />
+                      Remover
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
-          </DialogContent>
+            </DialogContent>
           </Dialog>
 
           <div>
