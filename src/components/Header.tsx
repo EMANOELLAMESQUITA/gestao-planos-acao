@@ -1,7 +1,6 @@
-import { useState, useEffect } from 'react'
-import { LayoutGrid, Settings, Image as ImageIcon, X } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { LayoutGrid, Settings, Image as ImageIcon, X, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Dialog,
@@ -11,11 +10,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { toast } from 'sonner'
 
 export function Header() {
   const [logoUrl, setLogoUrl] = useState<string>('')
   const [tempLogoUrl, setTempLogoUrl] = useState<string>('')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Carregar logo do localStorage
   useEffect(() => {
@@ -26,10 +28,73 @@ export function Header() {
     }
   }, [])
 
+  const convertToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      // Validar tipo de arquivo
+      if (!file.type.startsWith('image/')) {
+        reject(new Error('Por favor, selecione apenas arquivos de imagem'))
+        return
+      }
+
+      // Validar tamanho (máximo 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        reject(new Error('A imagem deve ter no máximo 5MB'))
+        return
+      }
+
+      const reader = new FileReader()
+      reader.readAsDataURL(file)
+      reader.onload = () => resolve(reader.result as string)
+      reader.onerror = (error) => reject(error)
+    })
+  }
+
+  const handleFileSelect = async (file: File) => {
+    try {
+      const base64 = await convertToBase64(file)
+      setTempLogoUrl(base64)
+      toast.success('Imagem carregada com sucesso!')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Erro ao carregar imagem')
+    }
+  }
+
+  const handleFileInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      await handleFileSelect(file)
+    }
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+  }
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+
+    const file = e.dataTransfer.files[0]
+    if (file) {
+      await handleFileSelect(file)
+    }
+  }
+
   const handleSaveLogo = () => {
+    if (!tempLogoUrl) {
+      toast.error('Selecione uma imagem primeiro')
+      return
+    }
     localStorage.setItem('appLogo', tempLogoUrl)
     setLogoUrl(tempLogoUrl)
     setIsDialogOpen(false)
+    toast.success('Logo salva com sucesso!')
   }
 
   const handleRemoveLogo = () => {
@@ -37,6 +102,7 @@ export function Header() {
     setLogoUrl('')
     setTempLogoUrl('')
     setIsDialogOpen(false)
+    toast.success('Logo removida com sucesso!')
   }
 
   return (
