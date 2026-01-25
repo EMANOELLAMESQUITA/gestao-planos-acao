@@ -78,11 +78,8 @@ export function Header() {
                 )}
               </button>
             </DialogTrigger>
-            <div>
-              <h1 className="text-2xl font-bold">Gestão de Planos de Ação</h1>
-              <p className="text-sm opacity-90">Organize e acompanhe seus planos de ação</p>
-            </div>
-          <DialogContent>
+
+            <DialogContent>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <ImageIcon className="h-5 w-5" />
@@ -140,7 +137,13 @@ export function Header() {
               </div>
             </div>
           </DialogContent>
-        </Dialog>
+          </Dialog>
+
+          <div>
+            <h1 className="text-2xl font-bold">Gestão de Planos de Ação</h1>
+            <p className="text-sm opacity-90">Organize e acompanhe seus planos de ação</p>
+          </div>
+        </div>
       </div>
     </header>
   )
