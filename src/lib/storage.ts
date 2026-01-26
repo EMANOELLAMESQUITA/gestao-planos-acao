@@ -71,7 +71,7 @@ export function saveUserPreferences(preferences: Partial<UserPreferences>) {
     return updated
   } catch (error) {
     console.error('Erro ao salvar preferências:', error)
-    return current
+    return getUserPreferences()
   }
 }
 

@@ -99,3 +99,6 @@ coverage/
 *.swp
 *.swo
 *~
+
+# Vercel
+.vercel

@@ -1,0 +1,225 @@
+═══════════════════════════════════════════════════════════════
+    🚀 COMO PUBLICAR SEU APLICATIVO NO VERCEL - PASSO A PASSO
+═══════════════════════════════════════════════════════════════
+
+📋 MÉTODO MAIS FÁCIL - Via Interface do Vercel
+══════════════════════════════════════════════════════════════
+
+PARTE 1: PREPARAR O CÓDIGO NO GITHUB
+────────────────────────────────────────────────────────────
+
+□ PASSO 1: Criar repositório no GitHub
+  └─ Acesse: https://github.com/new
+  └─ Nome: sistema-planos-acao
+  └─ Tipo: Público (ou Privado)
+  └─ Clique: "Create repository"
+
+□ PASSO 2: Enviar código para o GitHub
+  └─ Copie e cole estes comandos no terminal:
+
+     git add .
+     git commit -m "Preparar para deploy no Vercel"
+     git remote add origin https://github.com/SEU-USUARIO/sistema-planos-acao.git
+     git push -u origin main
+
+  └─ Substitua "SEU-USUARIO" pelo seu usuário do GitHub!
+
+───────────────────────────────────────────────────────────────
+
+PARTE 2: PUBLICAR NO VERCEL
+────────────────────────────────────────────────────────────
+
+□ PASSO 3: Criar conta no Vercel
+  └─ Acesse: https://vercel.com
+  └─ Clique: "Sign Up"
+  └─ Escolha: "Continue with GitHub"
+  └─ Autorize o Vercel a acessar seus repositórios
+
+□ PASSO 4: Importar projeto
+  └─ No painel do Vercel, clique: "Add New..."
+  └─ Selecione: "Project"
+  └─ Escolha: "Import Git Repository"
+  └─ Encontre: "sistema-planos-acao"
+  └─ Clique: "Import"
+
+□ PASSO 5: Configurar o projeto
+  └─ Framework Preset: Vite (detecta automaticamente)
+  └─ Build Command: npm run build
+  └─ Output Directory: dist
+  └─ Install Command: npm install
+
+  ⚠️ Normalmente essas configurações já vêm preenchidas!
+
+□ PASSO 6: Deploy!
+  └─ Clique no botão grande: "Deploy"
+  └─ Aguarde 2-3 minutos (vai aparecer uma animação)
+  └─ ✅ Pronto! Seu site está no ar!
+
+───────────────────────────────────────────────────────────────
+
+PARTE 3: ACESSAR SEU SITE
+────────────────────────────────────────────────────────────
+
+□ PASSO 7: Copiar o link
+  └─ Após o deploy, você verá: 🎉 Congratulations!
+  └─ Copie o link: https://sistema-planos-acao.vercel.app
+  └─ Compartilhe com quem precisar acessar!
+
+□ PASSO 8: Testar em dispositivos
+  └─ Abra o link no computador
+  └─ Abra o link no celular
+  └─ Teste criar conta e fazer login
+  └─ ✅ Funciona em qualquer dispositivo!
+
+───────────────────────────────────────────────────────────────
+
+🔄 FAZER ATUALIZAÇÕES (DEPOIS DO PRIMEIRO DEPLOY)
+────────────────────────────────────────────────────────────
+
+Quando você mudar algo no código:
+
+□ PASSO 1: Salvar e commitar
+  └─ git add .
+  └─ git commit -m "Descrição da mudança"
+  └─ git push
+
+□ PASSO 2: Aguardar
+  └─ O Vercel detecta automaticamente o push
+  └─ Faz o deploy sozinho em 1-2 minutos
+  └─ Você recebe um email quando concluir
+
+  ✨ É AUTOMÁTICO! Você não precisa fazer nada no site do Vercel!
+
+───────────────────────────────────────────────────────────────
+
+⚡ COMANDOS ÚTEIS
+────────────────────────────────────────────────────────────
+
+Testar build localmente (antes de fazer deploy):
+  npm run build
+
+Ver se tem erros de TypeScript:
+  npm run type-check
+
+Rodar o projeto localmente:
+  npm run dev
+
+───────────────────────────────────────────────────────────────
+
+❌ PROBLEMAS COMUNS
+────────────────────────────────────────────────────────────
+
+PROBLEMA: "Build failed" no Vercel
+└─ SOLUÇÃO:
+   1. Rode "npm run build" localmente
+   2. Corrija os erros que aparecerem
+   3. Faça commit e push novamente
+
+PROBLEMA: Site não abre/404
+└─ SOLUÇÃO:
+   1. Verifique se o arquivo vercel.json existe
+   2. Aguarde alguns minutos (pode estar propagando)
+   3. Limpe o cache do navegador (Ctrl+F5)
+
+PROBLEMA: "Permission denied" no Git
+└─ SOLUÇÃO:
+   1. Configure suas credenciais do GitHub
+   2. Use git config --global user.name "Seu Nome"
+   3. Use git config --global user.email "seu@email.com"
+
+PROBLEMA: Usuários não conseguem fazer login
+└─ SOLUÇÃO:
+   1. Isso é normal! O localStorage é local
+   2. Cada pessoa precisa criar sua própria conta
+   3. Cada dispositivo precisa criar a conta separadamente
+
+───────────────────────────────────────────────────────────────
+
+📊 MONITORAR SEU SITE
+────────────────────────────────────────────────────────────
+
+No painel do Vercel (https://vercel.com/dashboard):
+
+✅ Ver quantas pessoas acessaram
+✅ Ver de onde as pessoas estão acessando
+✅ Monitorar erros
+✅ Ver velocidade do site
+✅ Configurar domínio personalizado (opcional)
+
+───────────────────────────────────────────────────────────────
+
+💡 DICAS EXTRAS
+────────────────────────────────────────────────────────────
+
+1. DOMÍNIO PERSONALIZADO (Opcional)
+   └─ Em vez de: sistema-planos-acao.vercel.app
+   └─ Use: meusistema.com.br
+   └─ Configure em: Settings > Domains
+
+2. ANALYTICS (Ver estatísticas)
+   └─ Ative em: Analytics
+   └─ É GRÁTIS para projetos pessoais!
+
+3. PREVIEW DEPLOYMENTS
+   └─ Crie uma nova branch no Git
+   └─ O Vercel cria um preview automático
+   └─ Teste antes de colocar em produção!
+
+4. CONFIGURAR NOTIFICAÇÕES
+   └─ Receba email quando o deploy concluir
+   └─ Receba alerta se algo quebrar
+
+───────────────────────────────────────────────────────────────
+
+✅ CHECKLIST FINAL - ANTES DE FAZER DEPLOY
+────────────────────────────────────────────────────────────
+
+Antes de publicar, verifique:
+
+□ Testei o login localmente
+□ Testei criar conta de gestor
+□ Testei criar plano de ação
+□ Rodei "npm run build" sem erros
+□ Commitei todas as alterações
+□ Enviei para o GitHub (git push)
+□ Importei o projeto no Vercel
+□ Deploy concluiu com sucesso
+□ Abri o link do Vercel
+□ Testei no celular
+□ Testei no computador
+□ Tudo funcionando! 🎉
+
+───────────────────────────────────────────────────────────────
+
+📞 LINKS IMPORTANTES
+────────────────────────────────────────────────────────────
+
+✅ Vercel Dashboard: https://vercel.com/dashboard
+✅ GitHub: https://github.com
+✅ Documentação Vercel: https://vercel.com/docs
+✅ Status do Vercel: https://vercel-status.com
+
+───────────────────────────────────────────────────────────────
+
+🎯 RESULTADO FINAL
+────────────────────────────────────────────────────────────
+
+Depois de seguir todos os passos:
+
+✅ Seu aplicativo estará online 24/7
+✅ Acessível de qualquer lugar do mundo
+✅ Funciona em celular, tablet, computador
+✅ Atualização automática a cada git push
+✅ HTTPS automático (seguro)
+✅ Performance otimizada (CDN global)
+✅ 100% GRÁTIS (plano hobby do Vercel)
+
+───────────────────────────────────────────────────────────────
+
+🎊 PARABÉNS! Seu sistema está no ar! 🎊
+
+───────────────────────────────────────────────────────────────
+Criado em: 26/01/2026
+Plataforma: Vercel
+Framework: Vite + React + TypeScript
+═══════════════════════════════════════════════════════════════
