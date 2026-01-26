@@ -133,8 +133,8 @@ export function Analytics({ actions, sectors, onSectorUpdate }: AnalyticsProps) 
               <SelectContent>
                 <SelectItem value="all">Todos os Setores</SelectItem>
                 {sectors.map(sector => (
-                  <SelectItem key={sector} value={sector}>
-                    {sector}
+                  <SelectItem key={sector.id} value={sector.name}>
+                    {sector.name}
                   </SelectItem>
                 ))}
               </SelectContent>
