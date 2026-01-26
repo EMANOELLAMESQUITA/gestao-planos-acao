@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { generatePDFReport } from '@/lib/pdfGenerator'
+import { generateExcelReport } from '@/lib/excelGenerator'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 
 interface ReportsProps {
@@ -27,11 +28,31 @@ export function Reports({ actions, sectors }: ReportsProps) {
     evidences: true,
   })
 
-  const handleExportExcel = () => {
-    toast.success('Exportando para Excel...', {
-      description: 'O relatório será baixado em breve'
-    })
-    // Aqui você implementaria a exportação real usando uma biblioteca como xlsx
+  const handleExportExcel = async () => {
+    try {
+      toast.info('Gerando planilha Excel...', {
+        description: 'Por favor, aguarde'
+      })
+
+      await generateExcelReport(actions, sectors, {
+        includeOverview: sections.overview,
+        includeCharts: sections.charts,
+        includeActions: sections.actions,
+        includeEvidences: sections.evidences,
+        sectorFilter,
+        statusFilter,
+        priorityFilter,
+      })
+
+      toast.success('Excel gerado com sucesso!', {
+        description: 'O arquivo foi baixado'
+      })
+    } catch (error) {
+      console.error('Erro ao gerar Excel:', error)
+      toast.error('Erro ao gerar Excel', {
+        description: 'Tente novamente'
+      })
+    }
   }
 
   const handleExportPDF = async () => {
