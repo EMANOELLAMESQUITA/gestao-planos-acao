@@ -14,52 +14,22 @@ import { LayoutDashboard, BarChart3, Table, Calendar, FileText, Building2, LogOu
 import { Toaster } from '@/components/ui/sonner'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
+import { useLocalStorage } from '@/hooks/useLocalStorage'
 
 export function App() {
+  // Estados com salvamento automático no localStorage
+  const [currentUser, setCurrentUser] = useLocalStorage<string>('currentUser', '')
+  const [actions, setActions] = useLocalStorage<ActionPlan[]>('actionPlans', mockActionPlans)
+  const [sectors, setSectors] = useLocalStorage<Sector[]>('sectors', mockSectors)
+
   const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [currentUser, setCurrentUser] = useState<string>('')
-  const [actions, setActions] = useState<ActionPlan[]>([])
-  const [sectors, setSectors] = useState<Sector[]>([])
 
   // Verificar se há usuário logado ao iniciar
   useEffect(() => {
-    const user = localStorage.getItem('currentUser')
-    if (user) {
-      setCurrentUser(user)
+    if (currentUser) {
       setIsAuthenticated(true)
     }
-  }, [])
-
-  // Carregar dados do localStorage ou usar dados de exemplo
-  useEffect(() => {
-    const savedActions = localStorage.getItem('actionPlans')
-    const savedSectors = localStorage.getItem('sectors')
-
-    if (savedActions) {
-      setActions(JSON.parse(savedActions))
-    } else {
-      setActions(mockActionPlans)
-    }
-
-    if (savedSectors) {
-      setSectors(JSON.parse(savedSectors))
-    } else {
-      setSectors(mockSectors)
-    }
-  }, [])
-
-  // Salvar no localStorage sempre que houver mudanças
-  useEffect(() => {
-    if (actions.length > 0) {
-      localStorage.setItem('actionPlans', JSON.stringify(actions))
-    }
-  }, [actions])
-
-  useEffect(() => {
-    if (sectors.length > 0) {
-      localStorage.setItem('sectors', JSON.stringify(sectors))
-    }
-  }, [sectors])
+  }, [currentUser])
 
   const handleActionAdd = (action: Omit<ActionPlan, 'id' | 'createdAt'>) => {
     const newAction: ActionPlan = {
@@ -119,15 +89,14 @@ export function App() {
   }
 
   const handleLogin = (username: string) => {
-    setCurrentUser(username)
+    setCurrentUser(username) // Salva automaticamente no localStorage
     setIsAuthenticated(true)
     toast.success(`Bem-vindo, ${username}!`)
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('currentUser')
+    setCurrentUser('') // Remove automaticamente do localStorage
     setIsAuthenticated(false)
-    setCurrentUser('')
     toast.info('Você saiu do sistema')
   }
 
