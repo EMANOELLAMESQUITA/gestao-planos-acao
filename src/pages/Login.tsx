@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Field } from '@/components/ui/field'
+import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Lock, User } from 'lucide-react'
 import { toast } from 'sonner'
@@ -88,10 +88,12 @@ export function Login({ onLogin }: LoginProps) {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <Field label="Usuário">
+            <div className="space-y-2">
+              <Label htmlFor="username">Usuário</Label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
+                  id="username"
                   type="text"
                   placeholder="Digite seu usuário"
                   value={username}
@@ -100,12 +102,14 @@ export function Login({ onLogin }: LoginProps) {
                   autoFocus
                 />
               </div>
-            </Field>
+            </div>
 
-            <Field label="Senha">
+            <div className="space-y-2">
+              <Label htmlFor="password">Senha</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
+                  id="password"
                   type="password"
                   placeholder="Digite sua senha"
                   value={password}
@@ -113,7 +117,7 @@ export function Login({ onLogin }: LoginProps) {
                   className="pl-10"
                 />
               </div>
-            </Field>
+            </div>
 
             <Button type="submit" className="w-full">
               {isRegistering ? 'Criar Conta' : 'Entrar'}

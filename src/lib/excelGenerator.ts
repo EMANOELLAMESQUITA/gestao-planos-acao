@@ -100,7 +100,7 @@ export async function generateExcelReport(
 
     Object.entries(statusCounts).forEach(([status, count]) => {
       const percentage = ((count / filteredActions.length) * 100).toFixed(1)
-      statusData.push([status, count, `${percentage}%`])
+      statusData.push([status, count.toString(), `${percentage}%`])
     })
 
     const wsStatus = XLSX.utils.aoa_to_sheet(statusData)
@@ -127,7 +127,7 @@ export async function generateExcelReport(
       const count = priorityCounts[priority] || 0
       if (count > 0) {
         const percentage = ((count / filteredActions.length) * 100).toFixed(1)
-        priorityData.push([priority, count, `${percentage}%`])
+        priorityData.push([priority, count.toString(), `${percentage}%`])
       }
     })
 
@@ -153,7 +153,7 @@ export async function generateExcelReport(
       .sort((a, b) => b[1] - a[1]) // Ordenar por quantidade (maior para menor)
       .forEach(([sector, count]) => {
         const percentage = ((count / filteredActions.length) * 100).toFixed(1)
-        sectorData.push([sector, count, `${percentage}%`])
+        sectorData.push([sector, count.toString(), `${percentage}%`])
       })
 
     const wsSector = XLSX.utils.aoa_to_sheet(sectorData)
@@ -183,7 +183,7 @@ export async function generateExcelReport(
     else if (daysUntil <= 7) urgency = 'Urgente (≤7 dias)'
 
     timelineData.push([
-      idx + 1,
+      (idx + 1).toString(),
       action.title,
       action.sector,
       action.responsible,
@@ -215,7 +215,7 @@ export async function generateExcelReport(
 
     filteredActions.forEach((action, idx) => {
       generalData.push([
-        idx + 1,
+        (idx + 1).toString(),
         action.title,
         action.sector,
         action.responsible,

@@ -12,8 +12,8 @@ interface ReportOptions {
   priorityFilter?: string
 }
 
-// Função auxiliar para desenhar gráfico de pizza
-function drawPieChart(
+// Função auxiliar para desenhar gráfico de pizza (comentada - não utilizada no momento)
+/* function drawPieChart(
   doc: jsPDF,
   x: number,
   y: number,
@@ -54,10 +54,10 @@ function drawPieChart(
 
     currentAngle += sliceAngle
   })
-}
+} */
 
-// Função auxiliar para desenhar gráfico de barras
-function drawBarChart(
+// Função auxiliar para desenhar gráfico de barras (comentada - não utilizada no momento)
+/* function drawBarChart(
   doc: jsPDF,
   x: number,
   y: number,
@@ -95,7 +95,7 @@ function drawBarChart(
       align: 'center'
     })
   })
-}
+} */
 
 // Função para criar gráfico de pizza circular melhorado
 function createPieChart(
@@ -687,7 +687,7 @@ export async function generatePDFReport(
       .slice(0, 10) // Top 10 próximas
 
     if (activeActions.length > 0) {
-      activeActions.forEach((action, index) => {
+      activeActions.forEach((action) => {
         if (yPosition > 260) {
           doc.addPage()
           yPosition = 20
@@ -776,20 +776,6 @@ export async function generatePDFReport(
 
     // Criar tabela geral
     const generalTableData = filteredActions.map((action, index) => {
-      const statusColors: { [key: string]: [number, number, number] } = {
-        'Pendente': [234, 179, 8],
-        'Em Andamento': [59, 130, 246],
-        'Concluído': [16, 185, 129],
-        'Cancelado': [107, 114, 128]
-      }
-
-      const priorityColors: { [key: string]: [number, number, number] } = {
-        'Baixa': [59, 130, 246],
-        'Média': [245, 158, 11],
-        'Alta': [239, 68, 68],
-        'Crítica': [220, 38, 38]
-      }
-
       return [
         (index + 1).toString(),
         action.title,

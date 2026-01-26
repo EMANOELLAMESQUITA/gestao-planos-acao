@@ -131,7 +131,6 @@ export function App() {
     toast.info('Você saiu do sistema')
   }
 
-  const sectorNames = sectors.map(s => s.name)
   const actionsCount = actions.reduce((acc, action) => {
     acc[action.sector] = (acc[action.sector] || 0) + 1
     return acc
