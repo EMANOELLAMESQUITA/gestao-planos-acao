@@ -137,3 +137,9 @@
     @apply font-sans;
     }
 }
+div.container.mx-auto.px-6.py-4.flex.items-center.justify-between {
+  background-color: #007d3f !important;
+}
+span.text-sm.text-muted-foreground {
+  color: #ffffff !important;
+}
