@@ -605,6 +605,51 @@ export async function generatePDFReport(
       })
 
       yPosition = Math.max(yPosition + 70, (doc as any).lastAutoTable.finalY + 10)
+
+      // Adicionar análises críticas dos setores
+      yPosition += 10
+
+      // Filtrar apenas setores com análise
+      const sectorsWithAnalysis = sectorData
+        .map(sd => sectors.find(s => s.name === sd.label))
+        .filter(s => s && s.analysis && s.analysis.trim().length > 0)
+
+      if (sectorsWithAnalysis.length > 0) {
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(11)
+        doc.setTextColor(16, 185, 129)
+        doc.text('Análise Crítica por Setor', 15, yPosition)
+        yPosition += 8
+
+        sectorsWithAnalysis.forEach((sector) => {
+          if (!sector) return
+
+          // Verificar se precisa de nova página
+          if (yPosition > 240) {
+            doc.addPage()
+            yPosition = 20
+          }
+
+          // Box com fundo destacado para o setor
+          doc.setFillColor(240, 253, 244) // verde claro
+          doc.rect(15, yPosition - 2, 180, 8, 'F')
+
+          // Nome do setor
+          doc.setFont('helvetica', 'bold')
+          doc.setFontSize(10)
+          doc.setTextColor(16, 185, 129)
+          doc.text(`● ${sector.name}`, 17, yPosition + 3)
+          yPosition += 10
+
+          // Texto da análise
+          doc.setFont('helvetica', 'normal')
+          doc.setFontSize(9)
+          doc.setTextColor(60, 60, 60)
+          const analysisLines = doc.splitTextToSize(sector.analysis!, 175)
+          doc.text(analysisLines, 17, yPosition)
+          yPosition += analysisLines.length * 5 + 8
+        })
+      }
     }
   }
 

@@ -6,15 +6,29 @@ import { ActionPlans } from '@/pages/ActionPlans'
 import { Timeline } from '@/pages/Timeline'
 import { Reports } from '@/pages/Reports'
 import { Sectors } from '@/pages/Sectors'
+import { Login } from '@/pages/Login'
 import type { ActionPlan, Sector } from '@/types'
 import { mockActionPlans, mockSectors } from '@/data/mockData'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { LayoutDashboard, BarChart3, Table, Calendar, FileText, Building2 } from 'lucide-react'
+import { LayoutDashboard, BarChart3, Table, Calendar, FileText, Building2, LogOut } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
+import { Button } from '@/components/ui/button'
+import { toast } from 'sonner'
 
 export function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [currentUser, setCurrentUser] = useState<string>('')
   const [actions, setActions] = useState<ActionPlan[]>([])
   const [sectors, setSectors] = useState<Sector[]>([])
+
+  // Verificar se há usuário logado ao iniciar
+  useEffect(() => {
+    const user = localStorage.getItem('currentUser')
+    if (user) {
+      setCurrentUser(user)
+      setIsAuthenticated(true)
+    }
+  }, [])
 
   // Carregar dados do localStorage ou usar dados de exemplo
   useEffect(() => {
@@ -104,15 +118,51 @@ export function App() {
     setSectors(sectors.filter(sector => sector.id !== id))
   }
 
+  const handleLogin = (username: string) => {
+    setCurrentUser(username)
+    setIsAuthenticated(true)
+    toast.success(`Bem-vindo, ${username}!`)
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem('currentUser')
+    setIsAuthenticated(false)
+    setCurrentUser('')
+    toast.info('Você saiu do sistema')
+  }
+
   const sectorNames = sectors.map(s => s.name)
   const actionsCount = actions.reduce((acc, action) => {
     acc[action.sector] = (acc[action.sector] || 0) + 1
     return acc
   }, {} as { [key: string]: number })
 
+  // Se não estiver autenticado, mostrar tela de login
+  if (!isAuthenticated) {
+    return (
+      <>
+        <Login onLogin={handleLogin} />
+        <Toaster />
+      </>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      <div className="border-b">
+        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
+          <Header />
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">
+              Olá, <strong>{currentUser}</strong>
+            </span>
+            <Button variant="outline" size="sm" onClick={handleLogout}>
+              <LogOut className="h-4 w-4 mr-2" />
+              Sair
+            </Button>
+          </div>
+        </div>
+      </div>
 
       <div className="container mx-auto px-6 py-8">
         <Tabs defaultValue="overview" className="space-y-6">
@@ -148,7 +198,7 @@ export function App() {
           </TabsContent>
 
           <TabsContent value="analytics">
-            <Analytics actions={actions} sectors={sectorNames} />
+            <Analytics actions={actions} sectors={sectors} onSectorUpdate={handleSectorEdit} />
           </TabsContent>
 
           <TabsContent value="actions">

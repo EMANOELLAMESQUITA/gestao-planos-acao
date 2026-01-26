@@ -1,20 +1,33 @@
 import { useState, useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import type { ActionPlan } from '@/types'
-import { BarChart3, PieChart as PieChartIcon } from 'lucide-react'
+import type { ActionPlan, Sector } from '@/types'
+import { BarChart3, PieChart as PieChartIcon, FileText, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'sonner'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 
 interface AnalyticsProps {
   actions: ActionPlan[]
-  sectors: string[]
+  sectors: Sector[]
+  onSectorUpdate: (id: string, updates: Partial<Sector>) => void
 }
 
-export function Analytics({ actions, sectors }: AnalyticsProps) {
+export function Analytics({ actions, sectors, onSectorUpdate }: AnalyticsProps) {
   const [selectedSector, setSelectedSector] = useState<string>('all')
   const [statusChartType, setStatusChartType] = useState<'pie' | 'bar'>('pie')
   const [priorityChartType, setPriorityChartType] = useState<'bar' | 'pie'>('bar')
+  const [analysisDialogOpen, setAnalysisDialogOpen] = useState(false)
+  const [currentAnalysis, setCurrentAnalysis] = useState('')
+  const [editingSectorId, setEditingSectorId] = useState<string>('')
 
   const filteredActions = useMemo(() => {
     if (selectedSector === 'all') return actions
@@ -62,6 +75,23 @@ export function Analytics({ actions, sectors }: AnalyticsProps) {
       color: filteredActions.find(a => a.sector === name)?.sectorColor || '#10b981',
     }))
   }, [filteredActions])
+
+  const handleOpenAnalysis = (sectorName: string) => {
+    const sector = sectors.find(s => s.name === sectorName)
+    if (sector) {
+      setEditingSectorId(sector.id)
+      setCurrentAnalysis(sector.analysis || '')
+      setAnalysisDialogOpen(true)
+    }
+  }
+
+  const handleSaveAnalysis = () => {
+    if (editingSectorId) {
+      onSectorUpdate(editingSectorId, { analysis: currentAnalysis })
+      toast.success('Análise crítica salva com sucesso!')
+      setAnalysisDialogOpen(false)
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -245,8 +275,84 @@ export function Analytics({ actions, sectors }: AnalyticsProps) {
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+
+          {/* Lista de setores com botão de análise */}
+          <div className="mt-6 space-y-2">
+            <h4 className="text-sm font-semibold mb-3 flex items-center gap-2">
+              <FileText className="h-4 w-4" />
+              Análise Crítica por Setor
+            </h4>
+            {sectorData.map((sector) => {
+              const sectorObj = sectors.find(s => s.name === sector.name)
+              const hasAnalysis = sectorObj?.analysis && sectorObj.analysis.trim().length > 0
+
+              return (
+                <div
+                  key={sector.name}
+                  className="flex items-center justify-between p-3 rounded-lg border bg-muted/30"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="h-3 w-3 rounded-full"
+                      style={{ backgroundColor: sector.color }}
+                    />
+                    <span className="font-medium">{sector.name}</span>
+                    {hasAnalysis && (
+                      <span className="text-xs text-muted-foreground">
+                        (análise cadastrada)
+                      </span>
+                    )}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleOpenAnalysis(sector.name)}
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    {hasAnalysis ? 'Editar Análise' : 'Adicionar Análise'}
+                  </Button>
+                </div>
+              )
+            })}
+          </div>
         </CardContent>
       </Card>
+
+      {/* Dialog de Análise Crítica */}
+      <Dialog open={analysisDialogOpen} onOpenChange={setAnalysisDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5" />
+              Análise Crítica do Setor
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Descreva a análise crítica deste setor. Este texto será incluído no relatório PDF.
+            </p>
+            <Textarea
+              placeholder="Digite aqui a análise crítica do setor..."
+              value={currentAnalysis}
+              onChange={(e) => setCurrentAnalysis(e.target.value)}
+              rows={10}
+              className="resize-none"
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setAnalysisDialogOpen(false)}
+              >
+                Cancelar
+              </Button>
+              <Button onClick={handleSaveAnalysis}>
+                <Save className="h-4 w-4 mr-2" />
+                Salvar Análise
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

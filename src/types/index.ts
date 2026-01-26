@@ -35,6 +35,7 @@ export interface Sector {
   name: string
   color: string
   description?: string
+  analysis?: string // Análise crítica do setor
 }
 
 export interface DashboardMetrics {
