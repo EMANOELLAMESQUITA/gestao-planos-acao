@@ -10,26 +10,26 @@ import { Login } from '@/pages/Login'
 import type { ActionPlan, Sector } from '@/types'
 import { mockActionPlans, mockSectors } from '@/data/mockData'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { LayoutDashboard, BarChart3, Table, Calendar, FileText, Building2, LogOut } from 'lucide-react'
+import { LayoutDashboard, BarChart3, Table, Calendar, FileText, Building2, LogOut, Shield } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
+import { getCurrentUser, logoutUser, isAuthenticated as checkAuth } from '@/lib/auth'
 
 export function App() {
   // Estados com salvamento automático no localStorage
-  const [currentUser, setCurrentUser] = useLocalStorage<string>('currentUser', '')
   const [actions, setActions] = useLocalStorage<ActionPlan[]>('actionPlans', mockActionPlans)
   const [sectors, setSectors] = useLocalStorage<Sector[]>('sectors', mockSectors)
 
   const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [forceUpdate, setForceUpdate] = useState(0)
 
   // Verificar se há usuário logado ao iniciar
   useEffect(() => {
-    if (currentUser) {
-      setIsAuthenticated(true)
-    }
-  }, [currentUser])
+    setIsAuthenticated(checkAuth())
+  }, [forceUpdate])
 
   const handleActionAdd = (action: Omit<ActionPlan, 'id' | 'createdAt'>) => {
     const newAction: ActionPlan = {
@@ -88,14 +88,12 @@ export function App() {
     setSectors(sectors.filter(sector => sector.id !== id))
   }
 
-  const handleLogin = (username: string) => {
-    setCurrentUser(username) // Salva automaticamente no localStorage
-    setIsAuthenticated(true)
-    toast.success(`Bem-vindo, ${username}!`)
+  const handleLogin = () => {
+    setForceUpdate(prev => prev + 1)
   }
 
   const handleLogout = () => {
-    setCurrentUser('') // Remove automaticamente do localStorage
+    logoutUser()
     setIsAuthenticated(false)
     toast.info('Você saiu do sistema')
   }
@@ -115,18 +113,28 @@ export function App() {
     )
   }
 
+  const currentUser = getCurrentUser()
+
   return (
     <div className="min-h-screen bg-background">
       <div className="border-b">
-        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="container mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
           <Header />
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-muted-foreground">
-              Olá, <strong>{currentUser}</strong>
-            </span>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+              <span className="text-xs sm:text-sm text-muted-foreground">
+                <strong className="block sm:inline">{currentUser?.fullName}</strong>
+              </span>
+              {currentUser?.role === 'gestor' && (
+                <Badge variant="secondary" className="w-fit">
+                  <Shield className="h-3 w-3 mr-1" />
+                  Gestor
+                </Badge>
+              )}
+            </div>
             <Button variant="outline" size="sm" onClick={handleLogout}>
-              <LogOut className="h-4 w-4 mr-2" />
-              Sair
+              <LogOut className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Sair</span>
             </Button>
           </div>
         </div>

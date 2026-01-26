@@ -1,141 +1,283 @@
 import { useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
-import { Lock, User } from 'lucide-react'
+import { Lock, User, UserCircle, Shield } from 'lucide-react'
 import { toast } from 'sonner'
+import { registerUser, loginUser, type UserRole } from '@/lib/auth'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 interface LoginProps {
-  onLogin: (username: string) => void
+  onLogin: () => void
 }
 
 export function Login({ onLogin }: LoginProps) {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [isRegistering, setIsRegistering] = useState(false)
+  // Estados do formulário de login
+  const [loginUsername, setLoginUsername] = useState('')
+  const [loginPassword, setLoginPassword] = useState('')
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Estados do formulário de registro
+  const [registerUsername, setRegisterUsername] = useState('')
+  const [registerPassword, setRegisterPassword] = useState('')
+  const [registerFullName, setRegisterFullName] = useState('')
+  const [registerRole, setRegisterRole] = useState<UserRole>('usuario')
+
+  const [isLoading, setIsLoading] = useState(false)
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+    setIsLoading(true)
 
-    if (!username.trim() || !password.trim()) {
-      toast.error('Preencha todos os campos')
-      return
-    }
+    try {
+      const result = loginUser(loginUsername, loginPassword)
 
-    // Obter usuários salvos
-    const users = JSON.parse(localStorage.getItem('users') || '{}')
-
-    if (isRegistering) {
-      // Modo de registro
-      if (users[username]) {
-        toast.error('Usuário já existe', {
-          description: 'Escolha outro nome de usuário'
+      if (result.success && result.user) {
+        toast.success('Login realizado com sucesso!', {
+          description: `Bem-vindo, ${result.user.fullName}!`
         })
-        return
+        onLogin()
+      } else {
+        toast.error('Erro no login', {
+          description: result.message
+        })
       }
-
-      // Salvar novo usuário
-      users[username] = password
-      localStorage.setItem('users', JSON.stringify(users))
-      localStorage.setItem('currentUser', username)
-
-      toast.success('Cadastro realizado com sucesso!', {
-        description: 'Você já está logado'
+    } catch (error) {
+      toast.error('Erro inesperado', {
+        description: 'Tente novamente mais tarde'
       })
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
-      onLogin(username)
-    } else {
-      // Modo de login
-      if (!users[username]) {
-        toast.error('Usuário não encontrado', {
-          description: 'Verifique o nome de usuário'
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsLoading(true)
+
+    try {
+      const result = registerUser(
+        registerUsername,
+        registerPassword,
+        registerFullName,
+        registerRole
+      )
+
+      if (result.success) {
+        toast.success('Cadastro realizado!', {
+          description: 'Agora você pode fazer login'
         })
-        return
-      }
 
-      if (users[username] !== password) {
-        toast.error('Senha incorreta', {
-          description: 'Tente novamente'
+        // Limpar formulário
+        setRegisterUsername('')
+        setRegisterPassword('')
+        setRegisterFullName('')
+        setRegisterRole('usuario')
+
+        // Fazer login automático
+        setTimeout(() => {
+          const loginResult = loginUser(registerUsername, registerPassword)
+          if (loginResult.success) {
+            onLogin()
+          }
+        }, 500)
+      } else {
+        toast.error('Erro no cadastro', {
+          description: result.message
         })
-        return
       }
-
-      localStorage.setItem('currentUser', username)
-      toast.success('Login realizado com sucesso!')
-      onLogin(username)
+    } catch (error) {
+      toast.error('Erro inesperado', {
+        description: 'Tente novamente mais tarde'
+      })
+    } finally {
+      setIsLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4 sm:p-6">
       <Card className="w-full max-w-md">
-        <CardHeader>
-          <div className="flex items-center justify-center mb-4">
+        <CardHeader className="space-y-4">
+          <div className="flex items-center justify-center">
             <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
               <Lock className="h-8 w-8 text-primary" />
             </div>
           </div>
-          <CardTitle className="text-center text-2xl">
-            {isRegistering ? 'Criar Conta' : 'Login'}
-          </CardTitle>
-          <p className="text-center text-muted-foreground text-sm mt-2">
-            {isRegistering
-              ? 'Crie sua conta para acessar o sistema'
-              : 'Entre com suas credenciais'
-            }
-          </p>
+          <div className="text-center">
+            <CardTitle className="text-2xl">Sistema de Planos de Ação</CardTitle>
+            <CardDescription className="mt-2">
+              Faça login ou crie sua conta para acessar
+            </CardDescription>
+          </div>
         </CardHeader>
+
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="username">Usuário</Label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="username"
-                  type="text"
-                  placeholder="Digite seu usuário"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="pl-10"
-                  autoFocus
-                />
-              </div>
-            </div>
+          <Tabs defaultValue="login" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="login">Entrar</TabsTrigger>
+              <TabsTrigger value="register">Criar Conta</TabsTrigger>
+            </TabsList>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Digite sua senha"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-            </div>
+            <TabsContent value="login" className="space-y-4 pt-4">
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="login-username">Usuário</Label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="login-username"
+                      type="text"
+                      placeholder="Digite seu usuário"
+                      value={loginUsername}
+                      onChange={(e) => setLoginUsername(e.target.value)}
+                      className="pl-10"
+                      autoComplete="username"
+                      disabled={isLoading}
+                      required
+                    />
+                  </div>
+                </div>
 
-            <Button type="submit" className="w-full">
-              {isRegistering ? 'Criar Conta' : 'Entrar'}
-            </Button>
+                <div className="space-y-2">
+                  <Label htmlFor="login-password">Senha</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="login-password"
+                      type="password"
+                      placeholder="Digite sua senha"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      className="pl-10"
+                      autoComplete="current-password"
+                      disabled={isLoading}
+                      required
+                    />
+                  </div>
+                </div>
 
-            <div className="text-center">
-              <button
-                type="button"
-                onClick={() => setIsRegistering(!isRegistering)}
-                className="text-sm text-primary hover:underline"
-              >
-                {isRegistering
-                  ? 'Já tem uma conta? Faça login'
-                  : 'Não tem conta? Cadastre-se'
-                }
-              </button>
-            </div>
-          </form>
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  {isLoading ? 'Entrando...' : 'Entrar'}
+                </Button>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="register" className="space-y-4 pt-4">
+              <form onSubmit={handleRegister} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="register-fullname">Nome Completo</Label>
+                  <div className="relative">
+                    <UserCircle className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="register-fullname"
+                      type="text"
+                      placeholder="Digite seu nome completo"
+                      value={registerFullName}
+                      onChange={(e) => setRegisterFullName(e.target.value)}
+                      className="pl-10"
+                      autoComplete="name"
+                      disabled={isLoading}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="register-username">Usuário</Label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="register-username"
+                      type="text"
+                      placeholder="Escolha um nome de usuário"
+                      value={registerUsername}
+                      onChange={(e) => setRegisterUsername(e.target.value)}
+                      className="pl-10"
+                      autoComplete="username"
+                      disabled={isLoading}
+                      required
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Use apenas letras e números, sem espaços
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="register-password">Senha</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="register-password"
+                      type="password"
+                      placeholder="Crie uma senha"
+                      value={registerPassword}
+                      onChange={(e) => setRegisterPassword(e.target.value)}
+                      className="pl-10"
+                      autoComplete="new-password"
+                      disabled={isLoading}
+                      required
+                      minLength={4}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Mínimo de 4 caracteres
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <Label>Tipo de Acesso</Label>
+                  <RadioGroup
+                    value={registerRole}
+                    onValueChange={(value) => setRegisterRole(value as UserRole)}
+                    disabled={isLoading}
+                  >
+                    <div className="flex items-center space-x-2 border rounded-lg p-3 hover:bg-accent/50 transition-colors">
+                      <RadioGroupItem value="usuario" id="role-usuario" />
+                      <Label htmlFor="role-usuario" className="flex-1 cursor-pointer">
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4" />
+                          <div>
+                            <div className="font-medium">Usuário</div>
+                            <div className="text-xs text-muted-foreground">
+                              Acesso básico ao sistema
+                            </div>
+                          </div>
+                        </div>
+                      </Label>
+                    </div>
+
+                    <div className="flex items-center space-x-2 border rounded-lg p-3 hover:bg-accent/50 transition-colors">
+                      <RadioGroupItem value="gestor" id="role-gestor" />
+                      <Label htmlFor="role-gestor" className="flex-1 cursor-pointer">
+                        <div className="flex items-center gap-2">
+                          <Shield className="h-4 w-4" />
+                          <div>
+                            <div className="font-medium">Gestor</div>
+                            <div className="text-xs text-muted-foreground">
+                              Acesso completo e permissões administrativas
+                            </div>
+                          </div>
+                        </div>
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                </div>
+
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  {isLoading ? 'Cadastrando...' : 'Criar Conta'}
+                </Button>
+              </form>
+            </TabsContent>
+          </Tabs>
+
+          <div className="mt-6 pt-4 border-t">
+            <p className="text-xs text-center text-muted-foreground">
+              Seus dados são salvos localmente no seu dispositivo
+            </p>
+          </div>
         </CardContent>
       </Card>
     </div>
