@@ -60,8 +60,8 @@ export async function generateExcelReport(
     const today = new Date()
     const delayed = filteredActions.filter(a => {
       if (a.status === 'Concluído' || a.status === 'Cancelado') return false
-      const dueDate = new Date(a.dueDate)
-      return dueDate < today
+      const deadline = new Date(a.deadline)
+      return deadline < today
     }).length
 
     const highPriority = filteredActions.filter(a => a.priority === 'Alta' || a.priority === 'Crítica').length
@@ -165,7 +165,7 @@ export async function generateExcelReport(
   const today = new Date()
   const sortedActions = [...filteredActions]
     .filter(a => a.status !== 'Concluído' && a.status !== 'Cancelado')
-    .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
+    .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime())
     .slice(0, 20) // Top 20 mais urgentes
 
   const timelineData = [
@@ -175,8 +175,8 @@ export async function generateExcelReport(
   ]
 
   sortedActions.forEach((action, idx) => {
-    const dueDate = new Date(action.dueDate)
-    const daysUntil = Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+    const deadline = new Date(action.deadline)
+    const daysUntil = Math.ceil((deadline.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
 
     let urgency = 'No prazo'
     if (daysUntil < 0) urgency = 'ATRASADO'
@@ -187,7 +187,7 @@ export async function generateExcelReport(
       action.title,
       action.sector,
       action.responsible,
-      format(dueDate, 'dd/MM/yyyy'),
+      format(deadline, 'dd/MM/yyyy'),
       action.status,
       urgency,
     ])
@@ -219,7 +219,7 @@ export async function generateExcelReport(
         action.title,
         action.sector,
         action.responsible,
-        format(new Date(action.dueDate), 'dd/MM/yyyy'),
+        format(new Date(action.deadline), 'dd/MM/yyyy'),
         action.status,
         action.priority,
       ])
@@ -253,12 +253,11 @@ export async function generateExcelReport(
         [''],
         ['POR QUÊ? (WHY)', action.description],
         [''],
-        ['COMO? (HOW)', action.plan],
+        ['COMO? (HOW)', action.how],
         [''],
         ['QUEM? (WHO)', action.responsible],
-        ['QUANDO? (WHEN)', format(new Date(action.dueDate), 'dd/MM/yyyy')],
-        ['ONDE? (WHERE)', action.location || 'Não especificado'],
-        ['QUANTO? (HOW MUCH)', action.cost || 'Não especificado'],
+        ['QUANDO? (WHEN)', format(new Date(action.deadline), 'dd/MM/yyyy')],
+        ['QUANTO? (HOW MUCH)', action.cost ? `R$ ${action.cost.toFixed(2)}` : 'Não especificado'],
         ['INDICADOR (HOW MEASURED)', action.indicator || 'Não especificado'],
       ]
 
