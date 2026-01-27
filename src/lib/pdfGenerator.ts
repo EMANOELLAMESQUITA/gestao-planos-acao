@@ -97,6 +97,40 @@ interface ReportOptions {
   })
 } */
 
+// Função para normalizar texto e garantir codificação correta para PDF
+function normalizePdfText(text: string): string {
+  if (!text) return ''
+
+  // Remove caracteres de controle e normaliza Unicode
+  let normalized = text
+    .normalize('NFC') // Normalização canônica (composição)
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, '') // Remove caracteres de controle
+    .replace(/[\uFEFF\uFFFE\uFFFF]/g, '') // Remove BOM e caracteres inválidos
+    .trim()
+
+  // Garante que acentos sejam preservados corretamente
+  // Mapeamento explícito de caracteres problemáticos
+  const charMap: { [key: string]: string } = {
+    'À': 'À', 'Á': 'Á', 'Â': 'Â', 'Ã': 'Ã', 'Ä': 'Ä',
+    'È': 'È', 'É': 'É', 'Ê': 'Ê', 'Ë': 'Ë',
+    'Ì': 'Ì', 'Í': 'Í', 'Î': 'Î', 'Ï': 'Ï',
+    'Ò': 'Ò', 'Ó': 'Ó', 'Ô': 'Ô', 'Õ': 'Õ', 'Ö': 'Ö',
+    'Ù': 'Ù', 'Ú': 'Ú', 'Û': 'Û', 'Ü': 'Ü',
+    'Ç': 'Ç', 'Ñ': 'Ñ',
+    'à': 'à', 'á': 'á', 'â': 'â', 'ã': 'ã', 'ä': 'ä',
+    'è': 'è', 'é': 'é', 'ê': 'ê', 'ë': 'ë',
+    'ì': 'ì', 'í': 'í', 'î': 'î', 'ï': 'ï',
+    'ò': 'ò', 'ó': 'ó', 'ô': 'ô', 'õ': 'õ', 'ö': 'ö',
+    'ù': 'ù', 'ú': 'ú', 'û': 'û', 'ü': 'ü',
+    'ç': 'ç', 'ñ': 'ñ'
+  }
+
+  // Aplica mapeamento de caracteres
+  normalized = normalized.split('').map(char => charMap[char] || char).join('')
+
+  return normalized
+}
+
 // Função para criar gráfico de pizza circular melhorado
 function createPieChart(
   doc: jsPDF,
@@ -558,13 +592,15 @@ export async function generatePDFReport(
 
     const sectorCounts: { [key: string]: number } = {}
     filteredActions.forEach(action => {
-      sectorCounts[action.sector] = (sectorCounts[action.sector] || 0) + 1
+      // Normalizar nome do setor
+      const normalizedSector = normalizePdfText(action.sector)
+      sectorCounts[normalizedSector] = (sectorCounts[normalizedSector] || 0) + 1
     })
 
     const sectorData = Object.entries(sectorCounts).map(([name, value]) => ({
-      label: name,
+      label: normalizePdfText(name), // Garantir normalização
       value,
-      color: filteredActions.find(a => a.sector === name)?.sectorColor || '#10b981',
+      color: filteredActions.find(a => normalizePdfText(a.sector) === name)?.sectorColor || '#10b981',
     }))
 
     if (sectorData.length > 0) {
@@ -579,7 +615,7 @@ export async function generatePDFReport(
       const tableData = sectorData.map(s => {
         const total = filteredActions.length
         const percentage = ((s.value / total) * 100).toFixed(1)
-        return [s.label, s.value.toString(), `${percentage}%`]
+        return [normalizePdfText(s.label), s.value.toString(), `${percentage}%`]
       })
 
       autoTable(doc, {
@@ -609,47 +645,90 @@ export async function generatePDFReport(
       // Adicionar análises críticas dos setores
       yPosition += 10
 
-      // Filtrar apenas setores com análise
-      const sectorsWithAnalysis = sectorData
-        .map(sd => sectors.find(s => s.name === sd.label))
-        .filter(s => s && s.analysis && s.analysis.trim().length > 0)
+      // NOVA PÁGINA para análise crítica
+      if (yPosition > 180) {
+        doc.addPage()
+        yPosition = 20
+      }
 
-      if (sectorsWithAnalysis.length > 0) {
+      // Título da seção de Análise Crítica
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(14)
+      doc.setTextColor(16, 185, 129)
+      doc.text('ANÁLISE CRÍTICA POR SETOR', 15, yPosition)
+      yPosition += 3
+      doc.setDrawColor(16, 185, 129)
+      doc.setLineWidth(0.5)
+      doc.line(15, yPosition, 195, yPosition)
+      yPosition += 10
+
+      // Processar TODOS os setores que possuem ações (independente de ter análise ou não)
+      const allSectorsInReport = sectorData.map(sd => {
+        const sector = sectors.find(s => s.name === sd.label)
+        return {
+          name: sd.label,
+          hasAnalysis: sector && sector.analysis && sector.analysis.trim().length > 0,
+          analysis: sector?.analysis || '',
+          actionCount: sd.value
+        }
+      })
+
+      // Renderizar cada setor
+      allSectorsInReport.forEach((sectorInfo) => {
+        // Verificar se precisa de nova página
+        if (yPosition > 240) {
+          doc.addPage()
+          yPosition = 20
+        }
+
+        // Normalizar o nome do setor para garantir codificação correta
+        const normalizedSectorName = normalizePdfText(sectorInfo.name).toUpperCase()
+
+        // Box com fundo destacado para o nome do setor
+        doc.setFillColor(240, 253, 244) // verde claro
+        doc.rect(15, yPosition - 2, 180, 10, 'F')
+
+        // NOME DO SETOR em formato obrigatório: ANÁLISE CRÍTICA – [NOME DO SETOR]
         doc.setFont('helvetica', 'bold')
         doc.setFontSize(11)
         doc.setTextColor(16, 185, 129)
-        doc.text('Análise Crítica por Setor', 15, yPosition)
-        yPosition += 8
+        doc.text(`ANÁLISE CRÍTICA – ${normalizedSectorName}`, 17, yPosition + 4)
+        yPosition += 14
 
-        sectorsWithAnalysis.forEach((sector) => {
-          if (!sector) return
+        if (sectorInfo.hasAnalysis) {
+          // Normalizar texto da análise
+          const normalizedAnalysis = normalizePdfText(sectorInfo.analysis)
 
-          // Verificar se precisa de nova página
-          if (yPosition > 240) {
-            doc.addPage()
-            yPosition = 20
+          // Verificar se a análise contém estrutura de "Pontos Fortes" e "Pontos de Melhoria"
+          const hasStructuredAnalysis = normalizedAnalysis.includes('Pontos Fortes') ||
+                                       normalizedAnalysis.includes('Pontos de Melhoria')
+
+          if (hasStructuredAnalysis) {
+            // Renderizar análise estruturada
+            doc.setFont('helvetica', 'normal')
+            doc.setFontSize(9)
+            doc.setTextColor(60, 60, 60)
+            const analysisLines = doc.splitTextToSize(normalizedAnalysis, 175)
+            doc.text(analysisLines, 17, yPosition)
+            yPosition += analysisLines.length * 5 + 10
+          } else {
+            // Renderizar análise como texto corrido (institucional)
+            doc.setFont('helvetica', 'normal')
+            doc.setFontSize(9)
+            doc.setTextColor(60, 60, 60)
+            const analysisLines = doc.splitTextToSize(normalizedAnalysis, 175)
+            doc.text(analysisLines, 17, yPosition)
+            yPosition += analysisLines.length * 5 + 10
           }
-
-          // Box com fundo destacado para o setor
-          doc.setFillColor(240, 253, 244) // verde claro
-          doc.rect(15, yPosition - 2, 180, 8, 'F')
-
-          // Nome do setor
-          doc.setFont('helvetica', 'bold')
-          doc.setFontSize(10)
-          doc.setTextColor(16, 185, 129)
-          doc.text(`● ${sector.name}`, 17, yPosition + 3)
-          yPosition += 10
-
-          // Texto da análise
-          doc.setFont('helvetica', 'normal')
+        } else {
+          // Setor sem análise - exibir mensagem padrão
+          doc.setFont('helvetica', 'italic')
           doc.setFontSize(9)
-          doc.setTextColor(60, 60, 60)
-          const analysisLines = doc.splitTextToSize(sector.analysis!, 175)
-          doc.text(analysisLines, 17, yPosition)
-          yPosition += analysisLines.length * 5 + 8
-        })
-      }
+          doc.setTextColor(120, 120, 120)
+          doc.text('Não há análise crítica registrada para este setor no período avaliado.', 17, yPosition)
+          yPosition += 12
+        }
+      })
     }
   }
 
@@ -718,7 +797,8 @@ export async function generatePDFReport(
         doc.setFont('helvetica', 'bold')
         doc.setFontSize(10)
         doc.setTextColor(0, 0, 0)
-        const titleLines = doc.splitTextToSize(action.title, 150)
+        const normalizedActionTitle = normalizePdfText(action.title)
+        const titleLines = doc.splitTextToSize(normalizedActionTitle, 150)
         doc.text(titleLines[0], 20, yPosition + 4)
 
         // Informações
@@ -726,7 +806,7 @@ export async function generatePDFReport(
         doc.setFontSize(8)
         doc.setTextColor(100, 100, 100)
         doc.text(
-          `${action.sector} | ${action.responsible} | ${new Date(action.deadline).toLocaleDateString('pt-BR')}`,
+          `${normalizePdfText(action.sector)} | ${normalizePdfText(action.responsible)} | ${new Date(action.deadline).toLocaleDateString('pt-BR')}`,
           20,
           yPosition + 10
         )
@@ -778,9 +858,9 @@ export async function generatePDFReport(
     const generalTableData = filteredActions.map((action, index) => {
       return [
         (index + 1).toString(),
-        action.title,
-        action.sector,
-        action.responsible,
+        normalizePdfText(action.title),
+        normalizePdfText(action.sector),
+        normalizePdfText(action.responsible),
         new Date(action.deadline).toLocaleDateString('pt-BR'),
         action.status,
         action.priority
@@ -880,7 +960,8 @@ export async function generatePDFReport(
       doc.text(`Plano de Ação ${index + 1} de ${filteredActions.length}`, 20, yPosition + 2)
 
       doc.setFontSize(12)
-      const titleLines = doc.splitTextToSize(action.title, 160)
+      const normalizedTitle = normalizePdfText(action.title)
+      const titleLines = doc.splitTextToSize(normalizedTitle, 160)
       doc.text(titleLines[0], 20, yPosition + 8)
       yPosition += 14
 
@@ -893,7 +974,7 @@ export async function generatePDFReport(
       doc.setFillColor(sectorColor)
       doc.roundedRect(15, yPosition, 30, 6, 1, 1, 'F')
       doc.setTextColor(255, 255, 255)
-      doc.text(action.sector, 30, yPosition + 4, { align: 'center' })
+      doc.text(normalizePdfText(action.sector), 30, yPosition + 4, { align: 'center' })
 
       // Status
       const statusColors: { [key: string]: string } = {
@@ -933,7 +1014,8 @@ export async function generatePDFReport(
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(9)
       doc.setTextColor(0, 0, 0)
-      const descLines = doc.splitTextToSize(action.description, 175)
+      const normalizedDescription = normalizePdfText(action.description)
+      const descLines = doc.splitTextToSize(normalizedDescription, 175)
       doc.text(descLines, 17, yPosition)
       yPosition += descLines.length * 5 + 8
 
@@ -949,19 +1031,20 @@ export async function generatePDFReport(
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(9)
       doc.setTextColor(0, 0, 0)
-      const howLines = doc.splitTextToSize(action.how, 175)
+      const normalizedHow = normalizePdfText(action.how)
+      const howLines = doc.splitTextToSize(normalizedHow, 175)
       doc.text(howLines, 17, yPosition)
       yPosition += howLines.length * 5 + 10
 
       // Informações em tabela
       const infoData = [
-        ['Responsável', action.responsible],
+        ['Responsável', normalizePdfText(action.responsible)],
         ['Prazo', new Date(action.deadline).toLocaleDateString('pt-BR')],
         ['Custo', `R$ ${action.cost.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`],
       ]
 
       if (action.indicator) {
-        infoData.push(['Indicador', action.indicator])
+        infoData.push(['Indicador', normalizePdfText(action.indicator)])
       }
 
       autoTable(doc, {
@@ -1010,13 +1093,14 @@ export async function generatePDFReport(
           doc.setFont('helvetica', 'bold')
           doc.setFontSize(9)
           doc.setTextColor(16, 185, 129)
-          doc.text(`${evidx + 1}. ${evidence.name}`, 20, yPosition + 3)
+          doc.text(`${evidx + 1}. ${normalizePdfText(evidence.name)}`, 20, yPosition + 3)
           yPosition += 7
 
           doc.setFont('helvetica', 'normal')
           doc.setFontSize(8)
           doc.setTextColor(60, 60, 60)
-          const evidDescLines = doc.splitTextToSize(evidence.description, 168)
+          const normalizedEvidenceDesc = normalizePdfText(evidence.description)
+          const evidDescLines = doc.splitTextToSize(normalizedEvidenceDesc, 168)
           doc.text(evidDescLines, 20, yPosition)
           yPosition += evidDescLines.length * 4
 
@@ -1024,7 +1108,7 @@ export async function generatePDFReport(
             doc.setFont('helvetica', 'italic')
             doc.setFontSize(7)
             doc.setTextColor(59, 130, 246)
-            doc.text(`🔗 ${evidence.url}`, 20, yPosition + 3)
+            doc.text(`🔗 ${normalizePdfText(evidence.url)}`, 20, yPosition + 3)
             doc.setTextColor(0, 0, 0)
           }
 

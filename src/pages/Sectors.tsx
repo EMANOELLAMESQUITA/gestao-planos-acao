@@ -35,6 +35,7 @@ export function Sectors({ sectors, onSectorAdd, onSectorEdit, onSectorDelete, ac
     name: '',
     color: '#10b981',
     description: '',
+    analysis: '',
   })
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -62,6 +63,7 @@ export function Sectors({ sectors, onSectorAdd, onSectorEdit, onSectorDelete, ac
       name: '',
       color: '#10b981',
       description: '',
+      analysis: '',
     })
     setEditingSector(null)
   }
@@ -72,6 +74,7 @@ export function Sectors({ sectors, onSectorAdd, onSectorEdit, onSectorDelete, ac
       name: sector.name,
       color: sector.color,
       description: sector.description || '',
+      analysis: sector.analysis || '',
     })
     setIsDialogOpen(true)
   }
@@ -161,6 +164,20 @@ export function Sectors({ sectors, onSectorAdd, onSectorEdit, onSectorDelete, ac
                   placeholder="Breve descrição do setor"
                   rows={3}
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="sector-analysis">Análise Crítica (opcional)</Label>
+                <Textarea
+                  id="sector-analysis"
+                  value={formData.analysis}
+                  onChange={(e) => setFormData({ ...formData, analysis: e.target.value })}
+                  placeholder="Análise crítica do setor para relatórios&#10;&#10;Exemplo:&#10;Pontos Fortes:&#10;- Gestão estratégica eficiente e alinhada aos objetivos.&#10;&#10;Pontos de Melhoria:&#10;- Ampliar canais de comunicação com as equipes."
+                  rows={6}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Esta análise aparecerá na seção "Análise Crítica por Setor" do relatório PDF.
+                </p>
               </div>
 
               <div className="flex justify-end gap-2 pt-4">
